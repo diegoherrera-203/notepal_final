@@ -19,11 +19,11 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
   const [isSupported, setIsSupported] = React.useState(true);
   const [permission, setPermission] = React.useState<PermissionStatus>('prompt');
   const recognitionRef = React.useRef<SpeechRecognition | null>(null);
+  const recordingTimer = React.useRef<NodeJS.Timeout | null>(null);
 
   React.useEffect(() => {
     const checkPermission = async () => {
         if (!navigator.permissions) {
-            // Permissions API not supported, proceed with default behavior
             return;
         }
         try {
@@ -58,37 +58,47 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
         }
       }
       if (finalTranscript) {
-        onChange((prev) => (prev ? prev + ' ' : '') + finalTranscript);
+        onChange((prev) => (prev ? prev + ' ' : '') + finalTranscript.trim());
       }
     };
     
     recognition.onerror = (event) => {
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
             setPermission('denied');
+            setIsRecording(false);
+        } else if (event.error !== 'no-speech') { // Ignore no-speech errors
+            console.error(`Speech recognition error: ${event.error}`);
+            setIsRecording(false);
         }
-        console.error(`Speech recognition error: ${event.error}`);
-        setIsRecording(false);
     };
     
     recognition.onend = () => {
-        if (isRecording) { // If it stops unexpectedly, update state
-            setIsRecording(false);
-        }
+        // The 'end' event can fire even when we don't want to stop recording
+        // (e.g. after a period of silence). Only update state if it was an intentional stop.
+        // We rely on isRecording state which is controlled by the user toggle button.
     }
 
 
     recognitionRef.current = recognition;
 
     return () => {
-        if (recognitionRef.current && typeof recognitionRef.current.stop === 'function') {
-            try {
-                recognitionRef.current.stop();
-            } catch (e) {
-                // recognition can already be stopped
+        if (recognitionRef.current) {
+            recognitionRef.current.onresult = null;
+            recognitionRef.current.onerror = null;
+            recognitionRef.current.onend = null;
+            if (isRecording) {
+              try {
+                  recognitionRef.current.stop();
+              } catch(e) {/* already stopped */}
             }
         }
+        if (recordingTimer.current) {
+            clearTimeout(recordingTimer.current);
+        }
     }
-  }, [onChange, isRecording]);
+    // isRecording is removed from dependencies to prevent re-creating recognition on every toggle
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onChange]); 
 
   const handleToggleRecording = () => {
     if (!recognitionRef.current) return;
@@ -97,9 +107,17 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
       recognitionRef.current.stop();
       setIsRecording(false);
     } else {
-      // This will trigger the permission prompt if it's 'prompt'
-      recognitionRef.current.start();
-      setIsRecording(true);
+      setPermission('prompt'); // Reset to prompt on new attempt
+      navigator.mediaDevices.getUserMedia({ audio: true })
+        .then(() => {
+            setPermission('granted');
+            recognitionRef.current?.start();
+            setIsRecording(true);
+        })
+        .catch(() => {
+            setPermission('denied');
+            setIsRecording(false);
+        });
     }
   };
 
@@ -133,7 +151,7 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
             <MicOff className="w-10 h-10 mb-4" />
             <p className="font-semibold">Microphone Access Denied</p>
             <p className="text-sm">
-              To use audio transcription, please enable microphone access in your browser settings.
+              To use audio transcription, please enable microphone access in your browser settings and refresh the page.
             </p>
           </div>
         </CardContent>
@@ -151,7 +169,7 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
       </CardHeader>
       <CardContent className="flex flex-col flex-1">
         <div className="flex items-center gap-4 mb-4">
-          <Button type="button" onClick={handleToggleRecording} size="lg" variant={isRecording ? 'destructive' : 'default'} disabled={permission !== 'granted' && !isRecording && permission !== 'prompt'}>
+          <Button type="button" onClick={handleToggleRecording} size="lg" variant={isRecording ? 'destructive' : 'default'}>
             {isRecording ? <Square className="mr-2" /> : <Mic className="mr-2" />}
             {isRecording ? 'Stop Recording' : 'Start Recording'}
           </Button>
