@@ -4,8 +4,9 @@ import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Mic, Square, AlertCircle, MicOff } from 'lucide-react';
+import { Mic, Square, AlertCircle, MicOff, Loader2 } from 'lucide-react';
 import { Label } from '../ui/label';
+import { Progress } from '../ui/progress';
 
 type PermissionStatus = 'prompt' | 'granted' | 'denied';
 
@@ -16,6 +17,7 @@ interface AudioInputProps {
 
 export default function AudioInput({ value, onChange }: AudioInputProps) {
   const [isRecording, setIsRecording] = React.useState(false);
+  const [isTranscribing, setIsTranscribing] = React.useState(false);
   const [isSupported, setIsSupported] = React.useState(true);
   const [permission, setPermission] = React.useState<PermissionStatus>('prompt');
   const recognitionRef = React.useRef<SpeechRecognition | null>(null);
@@ -51,7 +53,7 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = new SpeechRecognition();
     recognition.continuous = true;
-    recognition.interimResults = false; // We only care about final results now
+    recognition.interimResults = false;
     recognition.lang = 'en-US';
 
     recognition.onresult = (event) => {
@@ -70,18 +72,23 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
     recognition.onerror = (event) => {
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
         setPermission('denied');
-        stopRecording();
+        setIsRecording(false);
+        setIsTranscribing(false);
       } else if (event.error !== 'no-speech') {
         console.error(`Speech recognition error: ${event.error}`);
-        stopRecording();
+        setIsRecording(false);
+        setIsTranscribing(false);
       }
     };
     
     recognition.onend = () => {
-        if (isRecording) {
-            setIsRecording(false);
+        setIsRecording(false);
+        setIsTranscribing(true);
+        // Simulate transcription processing time
+        setTimeout(() => {
             onChange(fullTranscriptRef.current.trim());
-        }
+            setIsTranscribing(false);
+        }, 500); // Give it a moment to feel like it's processing
     }
 
     recognitionRef.current = recognition;
@@ -107,8 +114,10 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
   const stopRecording = () => {
       if (recognitionRef.current) {
           recognitionRef.current.stop();
+          // onend will handle the state changes
+      } else {
+          setIsRecording(false);
       }
-      setIsRecording(false);
   }
 
   const handleToggleRecording = () => {
@@ -184,7 +193,7 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
       </CardHeader>
       <CardContent className="flex flex-col flex-1">
         <div className="flex items-center gap-4 mb-4">
-          <Button type="button" onClick={handleToggleRecording} size="lg" variant={isRecording ? 'destructive' : 'default'}>
+          <Button type="button" onClick={handleToggleRecording} size="lg" variant={isRecording ? 'destructive' : 'default'} disabled={isTranscribing}>
             {isRecording ? <Square className="mr-2" /> : <Mic className="mr-2" />}
             {isRecording ? 'Stop Recording' : 'Start Recording'}
           </Button>
@@ -197,7 +206,14 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
               <span>Recording</span>
             </div>
           )}
+           {isTranscribing && (
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <Loader2 className="h-5 w-5 animate-spin" />
+              <span>Transcribing...</span>
+            </div>
+          )}
         </div>
+        {isRecording && <Progress value={100} className="w-full h-1 mb-4 animate-pulse" />}
         <div className="grid w-full gap-1.5 flex-1">
           <Label htmlFor="audioTranscription" className="sr-only">
             Audio Transcription
@@ -209,7 +225,7 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
             className="flex-1 min-h-[250px] lg:min-h-full"
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            readOnly={isRecording}
+            readOnly={isRecording || isTranscribing}
           />
         </div>
       </CardContent>
