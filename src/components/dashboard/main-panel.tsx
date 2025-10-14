@@ -90,6 +90,7 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
   const [userNotes, setUserNotes] = React.useState('');
   const [title, setTitle] = React.useState('');
   
+  const formRef = React.useRef<HTMLFormElement>(null);
   const { pending } = useFormStatus();
 
   React.useEffect(() => {
@@ -107,7 +108,7 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
 
         if (existingNoteIndex > -1) {
             // Update existing note
-            updatedNotes = selectedClass.notes.map((n, index) => index === existingNoteIndex ? state.note! : n);
+            updatedNotes = selectedClass.notes.map((n) => n.id === state.note!.id ? state.note! : n);
         } else {
             // Add new note
             updatedNotes = [...selectedClass.notes, state.note];
@@ -122,6 +123,13 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
+  
+  const handleSelectNote = (note: Note | null) => {
+    setSelectedNote(note);
+    // Reset action state when note selection changes
+    initialState.note = null;
+    initialState.error = null;
+  };
 
   // Reset inputs when class changes, or when creating a new note
   React.useEffect(() => {
@@ -135,12 +143,10 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
         setPdfText('');
         setAudioTranscription('');
         setUserNotes('');
-        // Also clear the action state when creating a new note
-        initialState.note = null;
-        initialState.error = null;
     }
   }, [selectedClass, selectedNote]);
   
+  // Reset note selection when class changes
   React.useEffect(() => {
     setSelectedNote(null);
   }, [selectedClass]);
@@ -149,7 +155,7 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
     return <EmptyState />;
   }
 
-  const currentSummary = selectedNote ? selectedNote.summary : (state.note ? state.note.summary : null);
+  const currentSummary = selectedNote ? selectedNote.summary : state.note?.summary;
 
   return (
     <div className="flex h-full flex-col">
@@ -165,9 +171,9 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
       </header>
     
     <div className="flex flex-1 overflow-hidden">
-        <NoteList notes={selectedClass.notes} selectedNote={selectedNote} onSelectNote={setSelectedNote} />
+        <NoteList notes={selectedClass.notes} selectedNote={selectedNote} onSelectNote={handleSelectNote} />
         <div className="flex-1 flex flex-col p-4 md:p-6 lg:p-8 overflow-y-auto">
-            <form action={formAction} className="flex flex-1 flex-col gap-6">
+            <form action={formAction} ref={formRef} className="flex flex-1 flex-col gap-6">
                 <input type="hidden" name="id" value={selectedNote?.id || ''} />
                 <input type="hidden" name="pdfText" value={pdfText} />
                 <input type="hidden" name="audioTranscription" value={audioTranscription} />
