@@ -22,22 +22,21 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
   const fullTranscriptRef = React.useRef('');
 
   React.useEffect(() => {
-    // This effect should only run once to check for support and permissions.
     const checkSupportAndPermissions = async () => {
-      if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
-        setIsSupported(false);
-        return;
-      }
-      if (navigator.permissions) {
-        try {
-          const permissionStatus = await navigator.permissions.query({ name: 'microphone' as any });
-          setPermission(permissionStatus.state as PermissionStatus);
-          permissionStatus.onchange = () => {
+      if (typeof window !== 'undefined' && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+        if (navigator.permissions) {
+            try {
+            const permissionStatus = await navigator.permissions.query({ name: 'microphone' as any });
             setPermission(permissionStatus.state as PermissionStatus);
-          };
-        } catch (error) {
-          console.error("Could not check microphone permission:", error);
+            permissionStatus.onchange = () => {
+                setPermission(permissionStatus.state as PermissionStatus);
+            };
+            } catch (error) {
+            console.error("Could not check microphone permission:", error);
+            }
         }
+      } else {
+        setIsSupported(false);
       }
     };
 
@@ -52,26 +51,20 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = new SpeechRecognition();
     recognition.continuous = true;
-    recognition.interimResults = true;
+    recognition.interimResults = false; // We only care about final results now
     recognition.lang = 'en-US';
 
     recognition.onresult = (event) => {
-      let interimTranscript = '';
       let finalTranscript = '';
-
       for (let i = event.resultIndex; i < event.results.length; ++i) {
         if (event.results[i].isFinal) {
-          finalTranscript += event.results[i][0].transcript;
-        } else {
-          interimTranscript += event.results[i][0].transcript;
+          finalTranscript += event.results[i][0].transcript + ' ';
         }
       }
       
       if (finalTranscript) {
-          fullTranscriptRef.current = (fullTranscriptRef.current ? fullTranscriptRef.current + ' ' : '') + finalTranscript.trim();
+          fullTranscriptRef.current += finalTranscript;
       }
-
-      onChange(fullTranscriptRef.current + interimTranscript);
     };
 
     recognition.onerror = (event) => {
@@ -85,10 +78,9 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
     };
     
     recognition.onend = () => {
-        // This will be called when stop() is called or automatically.
-        // We only change state if it's an intentional stop.
         if (isRecording) {
             setIsRecording(false);
+            onChange(fullTranscriptRef.current.trim());
         }
     }
 
@@ -101,12 +93,13 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
     }
     
     if (recognitionRef.current) {
+        fullTranscriptRef.current = '';
+        onChange('');
         try {
             recognitionRef.current.start();
             setIsRecording(true);
         } catch(e) {
             console.error("Could not start recording: ", e);
-            // It might already be started
         }
     }
   }
@@ -114,7 +107,6 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
   const stopRecording = () => {
       if (recognitionRef.current) {
           recognitionRef.current.stop();
-          recognitionRef.current = null; // Destroy instance to get final results on next start
       }
       setIsRecording(false);
   }
@@ -123,29 +115,25 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
     if (isRecording) {
       stopRecording();
     } else {
-      setPermission('prompt'); // Reset to prompt on new attempt
+      setPermission('prompt');
       navigator.mediaDevices.getUserMedia({ audio: true })
         .then(() => {
             setPermission('granted');
-            onChange(''); // Clear previous transcription on new recording
             startRecording();
         })
         .catch(() => {
             setPermission('denied');
-            setIsRecording(false);
         });
     }
   };
   
   React.useEffect(() => {
-    // Cleanup function to stop recording if component unmounts
     return () => {
-        if (isRecording) {
-            stopRecording();
+        if (recognitionRef.current) {
+            recognitionRef.current.stop();
         }
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isRecording]);
+  }, []);
 
 
   if (!isSupported) {
@@ -217,10 +205,11 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
           <Textarea
             id="audioTranscription"
             name="audioTranscription"
-            placeholder="Your transcribed audio will appear here..."
+            placeholder="Your transcribed audio will appear here after recording..."
             className="flex-1 min-h-[250px] lg:min-h-full"
             value={value}
             onChange={(e) => onChange(e.target.value)}
+            readOnly={isRecording}
           />
         </div>
       </CardContent>
