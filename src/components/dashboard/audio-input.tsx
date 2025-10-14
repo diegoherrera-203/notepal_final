@@ -19,6 +19,7 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
   const [isSupported, setIsSupported] = React.useState(true);
   const [permission, setPermission] = React.useState<PermissionStatus>('prompt');
   const recognitionRef = React.useRef<SpeechRecognition | null>(null);
+  const fullTranscriptRef = React.useRef('');
 
   React.useEffect(() => {
     // This effect should only run once to check for support and permissions.
@@ -42,6 +43,10 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
 
     checkSupportAndPermissions();
   }, []);
+  
+  React.useEffect(() => {
+    fullTranscriptRef.current = value;
+  }, [value]);
 
   const setupRecognition = () => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -49,8 +54,6 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.lang = 'en-US';
-
-    let fullTranscript = value;
 
     recognition.onresult = (event) => {
       let interimTranscript = '';
@@ -65,10 +68,10 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
       }
       
       if (finalTranscript) {
-          fullTranscript = (fullTranscript ? fullTranscript + ' ' : '') + finalTranscript.trim();
+          fullTranscriptRef.current = (fullTranscriptRef.current ? fullTranscriptRef.current + ' ' : '') + finalTranscript.trim();
       }
 
-      onChange(fullTranscript + interimTranscript);
+      onChange(fullTranscriptRef.current + interimTranscript);
     };
 
     recognition.onerror = (event) => {
