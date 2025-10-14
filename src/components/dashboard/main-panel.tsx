@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { useActionState, useFormStatus } from 'react';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { generateSummaryAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import type { Class } from '@/lib/data';
@@ -38,6 +39,8 @@ export default function MainPanel({ selectedClass }: MainPanelProps) {
   const [pdfText, setPdfText] = React.useState('');
   const [audioTranscription, setAudioTranscription] = React.useState('');
   const [userNotes, setUserNotes] = React.useState('');
+  
+  const { pending } = useFormStatus();
 
   React.useEffect(() => {
     if (state.error) {
@@ -84,7 +87,7 @@ export default function MainPanel({ selectedClass }: MainPanelProps) {
             userNotes={userNotes}
             onUserNotesChange={setUserNotes}
           />
-          <SummaryDisplay summary={state.summary} isLoading={useFormStatus().pending} />
+          <SummaryDisplay summary={state.summary} isLoading={pending} />
         </div>
         
         <div className="mt-auto flex justify-end pt-6 border-t">
