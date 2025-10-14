@@ -30,15 +30,22 @@ const summarizePrompt = ai.definePrompt({
   name: 'summarizePrompt',
   input: {schema: GenerateSummaryFromMultipleSourcesInputSchema},
   output: {schema: GenerateSummaryFromMultipleSourcesOutputSchema},
-  prompt: `You are an expert summarizer, skilled at creating comprehensive summaries from multiple sources of information.
+  prompt: `You are an expert summarizer, skilled at creating beautiful, concise, and informative summaries from multiple sources.
 
-  Synthesize the information from the following sources into a single, concise, and informative summary.
+Your task is to synthesize the information from the provided sources into a single, well-structured summary.
 
-  PDF Text: {{{pdfText}}}
-  Audio Transcription: {{{audioTranscription}}}
-  User Notes: {{{userNotes}}}
+**Formatting Guidelines:**
+- Use Markdown for formatting.
+- Use headings (#, ##), bold text, and bullet points to structure the information.
+- Keep the summary concise and to the point.
+- The tone should be clear, professional, and easy to read.
 
-  Summary:`,
+**Input Sources:**
+PDF Text: {{{pdfText}}}
+Audio Transcription: {{{audioTranscription}}}
+User Notes: {{{userNotes}}}
+
+**Generated Summary:**`,
 });
 
 const generateSummaryFromMultipleSourcesFlow = ai.defineFlow(
