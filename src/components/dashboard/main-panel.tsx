@@ -125,8 +125,7 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
     return <EmptyState />;
   }
 
-  const currentSummary = selectedNote ? selectedNote.summary : state.note?.id !== selectedNote?.id ? state.note?.summary ?? null : selectedNote.summary;
-
+  const currentSummary = selectedNote ? selectedNote.summary : state.note?.summary ?? null;
 
   return (
     <div className="flex h-full flex-col">
