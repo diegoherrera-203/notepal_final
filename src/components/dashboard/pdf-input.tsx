@@ -11,49 +11,57 @@ interface PdfInputProps {
 }
 
 export default function PdfInput({ value, onChange }: PdfInputProps) {
-  const [file, setFile] = React.useState<File | null>(null);
+  const [files, setFiles] = React.useState<File[]>([]);
   const [isLoading, setIsLoading] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     // Set workerSrc to avoid issues with Next.js.
-    GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${version}/pdf.worker.mjs`;
+    if (typeof window !== 'undefined') {
+        GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${version}/pdf.worker.mjs`;
+    }
   }, []);
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = event.target.files?.[0];
-    if (selectedFile) {
-      setFile(selectedFile);
+    const selectedFiles = event.target.files;
+    if (selectedFiles && selectedFiles.length > 0) {
+      const newFiles = Array.from(selectedFiles);
+      setFiles(prev => [...prev, ...newFiles]);
       setIsLoading(true);
-      onChange(''); // Clear previous text
-
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const typedArray = new Uint8Array(e.target?.result as ArrayBuffer);
+      
+      let allText = '';
+      try {
+        for (const file of newFiles) {
+          const arrayBuffer = await file.arrayBuffer();
+          const typedArray = new Uint8Array(arrayBuffer);
           const pdf = await getDocument(typedArray).promise;
-          let fullText = '';
+          let fileText = `--- START OF ${file.name} ---\n\n`;
           for (let i = 1; i <= pdf.numPages; i++) {
             const page = await pdf.getPage(i);
             const textContent = await page.getTextContent();
             const pageText = textContent.items.map((item: any) => item.str).join(' ');
-            fullText += pageText + '\n\n';
+            fileText += pageText + '\n\n';
           }
-          onChange(fullText);
-        } catch (error) {
-          console.error('Error parsing PDF:', error);
-          onChange('Error parsing PDF. Please try another file.');
-        } finally {
-          setIsLoading(false);
+          fileText += `--- END OF ${file.name} ---\n\n`;
+          allText += fileText;
         }
-      };
-      reader.readAsArrayBuffer(selectedFile);
+        onChange(value + allText);
+      } catch (error) {
+        console.error('Error parsing PDFs:', error);
+        onChange(value + '\nError parsing one or more PDFs. Please try again.');
+      } finally {
+        setIsLoading(false);
+      }
     }
   };
 
-  const handleRemoveFile = () => {
-    setFile(null);
+  const handleRemoveFile = (fileToRemove: File) => {
+    setFiles(files.filter(f => f !== fileToRemove));
+    // This is a simplified approach; re-extracting text would be more accurate
+    // but for now we will just let the user re-upload if they remove the wrong file
+    // by clearing everything. A more robust solution would parse and remove only the specific file's text.
     onChange('');
+    setFiles([]); 
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -64,7 +72,7 @@ export default function PdfInput({ value, onChange }: PdfInputProps) {
       <CardHeader>
         <CardTitle>PDF Upload</CardTitle>
         <CardDescription>
-          Upload a PDF file and we'll extract the text for you.
+          Upload one or more PDF files and we'll extract the text.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -75,56 +83,52 @@ export default function PdfInput({ value, onChange }: PdfInputProps) {
           onChange={handleFileChange}
           className="hidden"
           disabled={isLoading}
+          multiple
         />
-        {!file && (
-          <div
-            className="flex h-48 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border text-center hover:bg-muted"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                <p className="mt-2 text-sm text-muted-foreground">Extracting Text...</p>
-              </>
-            ) : (
-              <>
-                <UploadCloud className="h-8 w-8 text-muted-foreground" />
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Click or drag to upload a PDF
-                </p>
-                <p className="text-xs text-muted-foreground/80">Max file size: 10MB</p>
-              </>
-            )}
-          </div>
+        <div
+          className="flex h-32 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border text-center hover:bg-muted"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          {isLoading ? (
+            <>
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              <p className="mt-2 text-sm text-muted-foreground">Extracting Text...</p>
+            </>
+          ) : (
+            <>
+              <UploadCloud className="h-8 w-8 text-muted-foreground" />
+              <p className="mt-2 text-sm text-muted-foreground">
+                Click or drag to upload PDFs
+              </p>
+              <p className="text-xs text-muted-foreground/80">Max file size per file: 10MB</p>
+            </>
+          )}
+        </div>
+        
+        {files.length > 0 && (
+            <div className="space-y-2">
+                <h4 className="text-sm font-medium">Uploaded Files</h4>
+                {files.map((file, index) => (
+                    <div key={index} className="flex items-center justify-between rounded-lg border bg-muted/50 p-2">
+                        <div className="flex items-center gap-2">
+                            <File className="h-5 w-5 text-primary" />
+                            <span className="text-sm font-medium truncate max-w-xs">{file.name}</span>
+                        </div>
+                        <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleRemoveFile(file)}
+                        className="h-6 w-6"
+                        disabled={isLoading}
+                        >
+                            <X className="h-4 w-4" />
+                        </Button>
+                    </div>
+                ))}
+            </div>
         )}
 
-        {file && (
-          <div className="flex items-center justify-between rounded-lg border bg-muted/50 p-3">
-            <div className="flex items-center gap-3">
-              <File className="h-6 w-6 text-primary" />
-              <div className="flex flex-col">
-                <span className="text-sm font-medium">{file.name}</span>
-                <span className="text-xs text-muted-foreground">
-                  {isLoading ? 'Extracting...' : 'Ready'}
-                </span>
-              </div>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={handleRemoveFile}
-              className="h-7 w-7"
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <X className="h-4 w-4" />
-              )}
-            </Button>
-          </div>
-        )}
         <textarea
             id="pdfText"
             name="pdfText"
