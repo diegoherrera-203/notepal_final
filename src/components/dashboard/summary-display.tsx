@@ -1,8 +1,13 @@
+
+'use client';
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Wand2 } from 'lucide-react';
+import { Wand2, ClipboardCopy, Check } from 'lucide-react';
 import React from 'react';
 import { ScrollArea } from '../ui/scroll-area';
+import { Button } from '../ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 interface SummaryDisplayProps {
   summary: string | null;
@@ -29,7 +34,27 @@ const LoadingState = () => (
 
 
 export default function SummaryDisplay({ summary, isLoading }: SummaryDisplayProps) {
-  // A simple markdown to HTML converter
+  const [hasCopied, setHasCopied] = React.useState(false);
+  const { toast } = useToast();
+
+  const handleCopy = () => {
+    if (summary) {
+        navigator.clipboard.writeText(summary)
+        .then(() => {
+          setHasCopied(true);
+          setTimeout(() => setHasCopied(false), 2000);
+        })
+        .catch(err => {
+            console.error('Failed to copy text: ', err);
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: 'Failed to copy summary to clipboard.',
+            });
+        });
+    }
+  };
+
   const renderMarkdown = (text: string) => {
     if (!text) return { __html: '' };
 
@@ -44,10 +69,10 @@ export default function SummaryDisplay({ summary, isLoading }: SummaryDisplayPro
 
     const processedBlocks = blocks.map(block => {
         if (block.startsWith('- ')) {
-            const listItems = block.split('\n').map(item => `<li>${item.replace('- ', '')}</li>`).join('');
+            const listItems = block.split('\n').map(item => `<li>${item.replace('- ', '').replace(/\n/g, '<br/>')}</li>`).join('');
             return `<ul>${listItems}</ul>`;
         }
-        if (block.startsWith('<h3>') || block.startsWith('<h2>') || block.startsWith('<h1>')) {
+        if (block.match(/^<h[1-3]>/)) {
             return block;
         }
         return `<p>${block.replace(/\n/g, '<br/>')}</p>`;
@@ -59,21 +84,29 @@ export default function SummaryDisplay({ summary, isLoading }: SummaryDisplayPro
   return (
     <Card className="h-full flex flex-col">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-            <Wand2 className="text-primary" />
-            AI Summary
-        </CardTitle>
+        <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+                <Wand2 className="text-primary" />
+                AI Summary
+            </CardTitle>
+            {summary && !isLoading && (
+                <Button variant="ghost" size="sm" onClick={handleCopy}>
+                    {hasCopied ? <Check className="h-4 w-4 text-green-500" /> : <ClipboardCopy className="h-4 w-4" />}
+                    <span className="ml-2">{hasCopied ? 'Copied!' : 'Copy'}</span>
+                </Button>
+            )}
+        </div>
         <CardDescription>
           A synthesized summary from your provided content will appear here.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex-1 overflow-hidden">
-        <ScrollArea className="h-full">
+        <ScrollArea className="h-full pr-4">
             {isLoading ? (
             <LoadingState />
             ) : summary ? (
             <div 
-                className="prose prose-sm dark:prose-invert max-w-none text-foreground prose-h1:font-headline prose-h2:font-headline prose-h3:font-headline prose-p:font-body pr-4"
+                className="prose prose-sm dark:prose-invert max-w-none text-foreground prose-h1:font-headline prose-h2:font-headline prose-h3:font-headline prose-p:font-body"
                 dangerouslySetInnerHTML={renderMarkdown(summary)}
             />
             ) : (
