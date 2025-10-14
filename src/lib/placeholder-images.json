@@ -1,3 +1,10 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "empty-state-1",
+      "description": "Abstract image for empty state",
+      "imageUrl": "https://picsum.photos/seed/notepal1/800/600",
+      "imageHint": "abstract study"
+    }
+  ]
 }
