@@ -19,100 +19,113 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
   const [isSupported, setIsSupported] = React.useState(true);
   const [permission, setPermission] = React.useState<PermissionStatus>('prompt');
   const recognitionRef = React.useRef<SpeechRecognition | null>(null);
-  const recordingTimer = React.useRef<NodeJS.Timeout | null>(null);
 
   React.useEffect(() => {
-    const checkPermission = async () => {
-        if (!navigator.permissions) {
-            return;
-        }
+    // This effect should only run once to check for support and permissions.
+    const checkSupportAndPermissions = async () => {
+      if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+        setIsSupported(false);
+        return;
+      }
+      if (navigator.permissions) {
         try {
-            const permissionStatus = await navigator.permissions.query({ name: 'microphone' as any });
+          const permissionStatus = await navigator.permissions.query({ name: 'microphone' as any });
+          setPermission(permissionStatus.state as PermissionStatus);
+          permissionStatus.onchange = () => {
             setPermission(permissionStatus.state as PermissionStatus);
-            permissionStatus.onchange = () => {
-                setPermission(permissionStatus.state as PermissionStatus);
-            };
+          };
         } catch (error) {
-            console.error("Could not check microphone permission:", error);
+          console.error("Could not check microphone permission:", error);
         }
+      }
     };
 
-    checkPermission();
+    checkSupportAndPermissions();
+  }, []);
 
+  const setupRecognition = () => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      setIsSupported(false);
-      return;
-    }
-
     const recognition = new SpeechRecognition();
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.lang = 'en-US';
 
+    let fullTranscript = value;
+
     recognition.onresult = (event) => {
+      let interimTranscript = '';
       let finalTranscript = '';
+
       for (let i = event.resultIndex; i < event.results.length; ++i) {
         if (event.results[i].isFinal) {
           finalTranscript += event.results[i][0].transcript;
+        } else {
+          interimTranscript += event.results[i][0].transcript;
         }
       }
+      
       if (finalTranscript) {
-        onChange((prev) => (prev ? prev + ' ' : '') + finalTranscript.trim());
+          fullTranscript = (fullTranscript ? fullTranscript + ' ' : '') + finalTranscript.trim();
       }
+
+      onChange(fullTranscript + interimTranscript);
     };
-    
+
     recognition.onerror = (event) => {
-        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-            setPermission('denied');
-            setIsRecording(false);
-        } else if (event.error !== 'no-speech') { // Ignore no-speech errors
-            console.error(`Speech recognition error: ${event.error}`);
-            setIsRecording(false);
-        }
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        setPermission('denied');
+        stopRecording();
+      } else if (event.error !== 'no-speech') {
+        console.error(`Speech recognition error: ${event.error}`);
+        stopRecording();
+      }
     };
     
     recognition.onend = () => {
-        // The 'end' event can fire even when we don't want to stop recording
-        // (e.g. after a period of silence). Only update state if it was an intentional stop.
-        // We rely on isRecording state which is controlled by the user toggle button.
+        // This will be called when stop() is called or automatically.
+        // We only change state if it's an intentional stop.
+        if (isRecording) {
+            setIsRecording(false);
+        }
     }
-
 
     recognitionRef.current = recognition;
+  }
 
-    return () => {
-        if (recognitionRef.current) {
-            recognitionRef.current.onresult = null;
-            recognitionRef.current.onerror = null;
-            recognitionRef.current.onend = null;
-            if (isRecording) {
-              try {
-                  recognitionRef.current.stop();
-              } catch(e) {/* already stopped */}
-            }
-        }
-        if (recordingTimer.current) {
-            clearTimeout(recordingTimer.current);
+  const startRecording = () => {
+    if (!recognitionRef.current) {
+        setupRecognition();
+    }
+    
+    if (recognitionRef.current) {
+        try {
+            recognitionRef.current.start();
+            setIsRecording(true);
+        } catch(e) {
+            console.error("Could not start recording: ", e);
+            // It might already be started
         }
     }
-    // isRecording is removed from dependencies to prevent re-creating recognition on every toggle
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onChange]); 
+  }
+
+  const stopRecording = () => {
+      if (recognitionRef.current) {
+          recognitionRef.current.stop();
+          recognitionRef.current = null; // Destroy instance to get final results on next start
+      }
+      setIsRecording(false);
+  }
 
   const handleToggleRecording = () => {
-    if (!recognitionRef.current) return;
-
     if (isRecording) {
-      recognitionRef.current.stop();
-      setIsRecording(false);
+      stopRecording();
     } else {
       setPermission('prompt'); // Reset to prompt on new attempt
       navigator.mediaDevices.getUserMedia({ audio: true })
         .then(() => {
             setPermission('granted');
-            recognitionRef.current?.start();
-            setIsRecording(true);
+            onChange(''); // Clear previous transcription on new recording
+            startRecording();
         })
         .catch(() => {
             setPermission('denied');
@@ -120,6 +133,17 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
         });
     }
   };
+  
+  React.useEffect(() => {
+    // Cleanup function to stop recording if component unmounts
+    return () => {
+        if (isRecording) {
+            stopRecording();
+        }
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isRecording]);
+
 
   if (!isSupported) {
     return (
