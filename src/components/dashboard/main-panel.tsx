@@ -120,7 +120,8 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
         onUpdateClass(updatedClass);
         setSelectedNote(state.note);
     }
-  }, [state, toast]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
 
   // Reset inputs when class changes, or when creating a new note
   React.useEffect(() => {
@@ -134,6 +135,9 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
         setPdfText('');
         setAudioTranscription('');
         setUserNotes('');
+        // Also clear the action state when creating a new note
+        initialState.note = null;
+        initialState.error = null;
     }
   }, [selectedClass, selectedNote]);
   
@@ -145,7 +149,7 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
     return <EmptyState />;
   }
 
-  const currentSummary = selectedNote ? selectedNote.summary : state.note?.summary ?? null;
+  const currentSummary = selectedNote ? selectedNote.summary : (state.note ? state.note.summary : null);
 
   return (
     <div className="flex h-full flex-col">
