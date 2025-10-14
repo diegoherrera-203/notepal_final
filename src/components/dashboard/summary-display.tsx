@@ -58,28 +58,33 @@ export default function SummaryDisplay({ summary, isLoading }: SummaryDisplayPro
   const renderMarkdown = (text: string) => {
     if (!text) return { __html: '' };
 
+    // Process headings and bold/italics
     let html = text
-      .replace(/^### (.*$)/gim, '<h3>$1</h3>')
-      .replace(/^## (.*$)/gim, '<h2>$1</h2>')
-      .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+      .replace(/^### (.*$)/gim, '<h3 class="font-headline text-lg font-semibold mt-4 mb-2">$1</h3>')
+      .replace(/^## (.*$)/gim, '<h2 class="font-headline text-xl font-bold mt-6 mb-3 border-b pb-2">$1</h2>')
+      .replace(/^# (.*$)/gim, '<h1 class="font-headline text-2xl font-bold mt-8 mb-4 border-b pb-2">$1</h1>')
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.*?)\*/g, '<em>$1</em>');
-      
-    const blocks = html.split('\n\n');
 
+    // Process blocks (paragraphs and lists)
+    const blocks = html.split('\n\n');
     const processedBlocks = blocks.map(block => {
-        if (block.startsWith('- ')) {
-            const listItems = block.split('\n').map(item => `<li>${item.replace('- ', '').replace(/\n/g, '<br/>')}</li>`).join('');
-            return `<ul>${listItems}</ul>`;
-        }
-        if (block.match(/^<h[1-3]>/)) {
-            return block;
-        }
-        return `<p>${block.replace(/\n/g, '<br/>')}</p>`;
+      if (block.trim().startsWith('- ')) {
+        const listItems = block.split('\n').map(item => {
+          const trimmedItem = item.trim().substring(item.trim().indexOf('- ') + 2);
+          return `<li class="leading-relaxed">${trimmedItem}</li>`;
+        }).join('');
+        return `<ul class="list-disc pl-5 space-y-1">${listItems}</ul>`;
+      }
+      if (block.match(/^<h[1-3]>/)) {
+        return block;
+      }
+      return `<p class="leading-relaxed">${block.replace(/\n/g, '<br/>')}</p>`;
     }).join('');
 
     return { __html: processedBlocks };
   };
+
 
   return (
     <Card className="h-full flex flex-col">
@@ -106,12 +111,12 @@ export default function SummaryDisplay({ summary, isLoading }: SummaryDisplayPro
             <LoadingState />
             ) : summary ? (
             <div 
-                className="prose prose-sm dark:prose-invert max-w-none text-foreground prose-h1:font-headline prose-h2:font-headline prose-h3:font-headline prose-p:font-body"
+                className="prose prose-sm dark:prose-invert max-w-none text-foreground prose-p:font-body"
                 dangerouslySetInnerHTML={renderMarkdown(summary)}
             />
             ) : (
             <div className="flex h-[300px] items-center justify-center rounded-lg border border-dashed bg-muted/50 p-8 text-center text-muted-foreground">
-                <p>Your generated summary will be displayed here once you provide some content and click "Generate Summary".</p>
+                <p>Your generated summary will be displayed here once you provide some content and click "Generate & Save Note".</p>
             </div>
             )}
         </ScrollArea>
