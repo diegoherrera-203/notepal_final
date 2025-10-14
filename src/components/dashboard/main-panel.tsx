@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState, useFormStatus } from 'react';
 import { generateSummaryAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import type { Class } from '@/lib/data';
@@ -33,7 +33,7 @@ function SubmitButton() {
 
 export default function MainPanel({ selectedClass }: MainPanelProps) {
   const { toast } = useToast();
-  const [state, formAction] = useFormState(generateSummaryAction, initialState);
+  const [state, formAction] = useActionState(generateSummaryAction, initialState);
 
   const [pdfText, setPdfText] = React.useState('');
   const [audioTranscription, setAudioTranscription] = React.useState('');
