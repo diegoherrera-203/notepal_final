@@ -155,11 +155,11 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
     return <EmptyState />;
   }
 
-  const currentSummary = selectedNote ? selectedNote.summary : state.note?.summary;
+  const currentSummary = selectedNote ? selectedNote.summary : state.note?.id !== selectedNote?.id ? state.note?.summary ?? null : selectedNote?.summary ?? null;
 
   return (
     <div className="flex h-full flex-col">
-      <header className="p-4 md:p-6 lg:p-8 flex items-center justify-between border-b">
+      <header className="p-4 md:p-6 lg:p-8 flex items-center justify-between border-b shrink-0">
         <div className="w-full">
             <h1 className="font-headline text-3xl font-bold text-foreground md:text-4xl">
               {selectedClass.name}
@@ -188,7 +188,7 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
                     required
                 />
 
-                <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-2">
+                <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-2 min-h-0">
                 <InputPanel
                     pdfText={pdfText}
                     onPdfTextChange={setPdfText}

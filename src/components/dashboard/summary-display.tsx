@@ -69,17 +69,25 @@ export default function SummaryDisplay({ summary, isLoading }: SummaryDisplayPro
     // Process blocks (paragraphs and lists)
     const blocks = html.split('\n\n');
     const processedBlocks = blocks.map(block => {
-      if (block.trim().startsWith('- ')) {
-        const listItems = block.split('\n').map(item => {
+      // Trim the block to handle trailing/leading whitespace
+      const trimmedBlock = block.trim();
+      if (trimmedBlock.startsWith('- ')) {
+        const listItems = trimmedBlock.split('\n').map(item => {
+          // Process each list item, removing the leading '- '
           const trimmedItem = item.trim().substring(item.trim().indexOf('- ') + 2);
-          return `<li class="leading-relaxed">${trimmedItem}</li>`;
+          // Recursively process nested markdown inside list items if any, e.g. bold
+          return `<li class="leading-relaxed">${trimmedItem.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>')}</li>`;
         }).join('');
         return `<ul class="list-disc pl-5 space-y-1">${listItems}</ul>`;
       }
-      if (block.match(/^<h[1-3]>/)) {
-        return block;
+      if (trimmedBlock.match(/^<h[1-3]>/)) {
+        return trimmedBlock; // Return heading blocks as is
       }
-      return `<p class="leading-relaxed">${block.replace(/\n/g, '<br/>')}</p>`;
+      if (trimmedBlock.length > 0) {
+        // Replace single newlines within a paragraph with a space for better flow
+        return `<p class="leading-relaxed">${trimmedBlock.replace(/\n/g, ' ')}</p>`;
+      }
+      return '';
     }).join('');
 
     return { __html: processedBlocks };
