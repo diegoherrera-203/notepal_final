@@ -30,28 +30,32 @@ const LoadingState = () => (
 export default function SummaryDisplay({ summary, isLoading }: SummaryDisplayProps) {
   // A simple markdown to HTML converter
   const renderMarkdown = (text: string) => {
-    let html = text;
-    // Headers
-    html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
-    html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
-    html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
-    // Bold
-    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-    // Italics
-    html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
-    // Lists
-    html = html.replace(/^\s*[-*] (.*$)/gim, '<li>$1</li>');
-    
-    // Group list items under a single <ul>
-    html = html.replace(/<li>/g, '<ul><li>');
-    html = html.replace(/<\/li>/g, '</li></ul>');
-    html = html.replace(/<\/ul>\n<ul>/g, '\n');
+    let html = text
+      .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+      .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+      .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.*?)\*/g, '<em>$1</em>');
 
-    // Paragraphs - wrap lines that are not part of other tags
-    html = html.split('\n\n').map(p => {
-      if (p.trim().startsWith('<')) return p;
-      return p ? `<p>${p}</p>` : '';
-    }).join('');
+    // Handle lists and paragraphs
+    const blocks = html.split('\n\n');
+    const processedBlocks = blocks.map(block => {
+      const lines = block.split('\n');
+      const isList = lines.every(line => line.trim().startsWith('- ') || line.trim().startsWith('* '));
+
+      if (isList) {
+        const listItems = lines.map(line => `<li>${line.trim().substring(2)}</li>`).join('');
+        return `<ul>${listItems}</ul>`;
+      }
+      
+      // Wrap non-tagged blocks in paragraphs
+      if (!block.trim().startsWith('<h')) {
+        return `<p>${block}</p>`;
+      }
+      return block;
+    });
+
+    html = processedBlocks.join('');
 
     return { __html: html };
   };
