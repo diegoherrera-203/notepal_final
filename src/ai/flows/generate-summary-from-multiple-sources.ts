@@ -32,7 +32,7 @@ const summarizePrompt = ai.definePrompt({
   output: {schema: GenerateSummaryFromMultipleSourcesOutputSchema},
   prompt: `You are an expert summarizer, skilled at creating beautiful, comprehensive, and informative summaries from multiple sources.
 
-Your task is to synthesize the information from the provided sources into a single, well-structured summary. You must expand on the key points, including everything that might be considered important, but be precise.
+Your task is to synthesize the information from the provided sources into a single, well-structured summary. You must expand on the key points, including everything that might be considered important. Your language must be exceptionally precise and concise.
 
 **Formatting Guidelines:**
 - Use Markdown for formatting.
