@@ -58,39 +58,44 @@ export default function SummaryDisplay({ summary, isLoading }: SummaryDisplayPro
   const renderMarkdown = (text: string) => {
     if (!text) return { __html: '' };
 
-    // Process headings and bold/italics
-    let html = text
-      .replace(/^### (.*$)/gim, '<h3 class="font-headline text-lg font-semibold mt-4 mb-2">$1</h3>')
-      .replace(/^## (.*$)/gim, '<h2 class="font-headline text-xl font-bold mt-6 mb-3 border-b pb-2">$1</h2>')
-      .replace(/^# (.*$)/gim, '<h1 class="font-headline text-2xl font-bold mt-8 mb-4 border-b pb-2">$1</h1>')
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em>$1</em>');
+    const processLine = (line: string) => {
+      return line
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>');
+    };
+    
+    const lines = text.split('\n');
+    let html = '';
+    let inList = false;
 
-    // Process blocks (paragraphs and lists)
-    const blocks = html.split('\n\n');
-    const processedBlocks = blocks.map(block => {
-      // Trim the block to handle trailing/leading whitespace
-      const trimmedBlock = block.trim();
-      if (trimmedBlock.startsWith('- ')) {
-        const listItems = trimmedBlock.split('\n').map(item => {
-          // Process each list item, removing the leading '- '
-          const trimmedItem = item.trim().substring(item.trim().indexOf('- ') + 2);
-          // Recursively process nested markdown inside list items if any, e.g. bold
-          return `<li class="leading-relaxed">${trimmedItem.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>')}</li>`;
-        }).join('');
-        return `<ul class="list-disc pl-5 space-y-1">${listItems}</ul>`;
-      }
-      if (trimmedBlock.match(/^<h[1-3]>/)) {
-        return trimmedBlock; // Return heading blocks as is
-      }
-      if (trimmedBlock.length > 0) {
-        // Replace single newlines within a paragraph with a space for better flow
-        return `<p class="leading-relaxed">${trimmedBlock.replace(/\n/g, ' ')}</p>`;
-      }
-      return '';
-    }).join('');
+    for (const line of lines) {
+        const trimmedLine = line.trim();
 
-    return { __html: processedBlocks };
+        if (trimmedLine.startsWith('# ')) {
+            if (inList) { html += '</ul>'; inList = false; }
+            html += `<h1 class="font-headline text-2xl font-bold mt-8 mb-4 border-b pb-2">${processLine(trimmedLine.substring(2))}</h1>`;
+        } else if (trimmedLine.startsWith('## ')) {
+            if (inList) { html += '</ul>'; inList = false; }
+            html += `<h2 class="font-headline text-xl font-bold mt-6 mb-3 border-b pb-2">${processLine(trimmedLine.substring(3))}</h2>`;
+        } else if (trimmedLine.startsWith('### ')) {
+            if (inList) { html += '</ul>'; inList = false; }
+            html += `<h3 class="font-headline text-lg font-semibold mt-4 mb-2">${processLine(trimmedLine.substring(4))}</h3>`;
+        } else if (trimmedLine.startsWith('- ')) {
+            if (!inList) { html += '<ul class="list-disc pl-5 space-y-1 my-2">'; inList = true; }
+            html += `<li class="leading-relaxed">${processLine(trimmedLine.substring(2))}</li>`;
+        } else if (trimmedLine.length > 0) {
+            if (inList) { html += '</ul>'; inList = false; }
+            html += `<p class="leading-relaxed my-2">${processLine(trimmedLine)}</p>`;
+        } else {
+             if (inList) { html += '</ul>'; inList = false; }
+        }
+    }
+
+    if (inList) {
+        html += '</ul>';
+    }
+    
+    return { __html: html };
   };
 
 
