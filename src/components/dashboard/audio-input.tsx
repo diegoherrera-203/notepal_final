@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Mic, Square, AlertCircle, MicOff, Loader2 } from 'lucide-react';
 import { Label } from '../ui/label';
 import { Progress } from '../ui/progress';
+import { ScrollArea } from '../ui/scroll-area';
 
 type PermissionStatus = 'prompt' | 'granted' | 'denied';
 
@@ -218,15 +219,17 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
           <Label htmlFor="audioTranscription" className="sr-only">
             Audio Transcription
           </Label>
-          <Textarea
-            id="audioTranscription"
-            name="audioTranscription"
-            placeholder="Your transcribed audio will appear here after recording..."
-            className="flex-1 min-h-[250px] lg:min-h-full"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            readOnly={isRecording || isTranscribing}
-          />
+          <ScrollArea className="h-[250px] lg:h-auto lg:flex-1 w-full rounded-md border">
+            <Textarea
+              id="audioTranscription"
+              name="audioTranscription"
+              placeholder="Your transcribed audio will appear here after recording..."
+              className="flex-1 min-h-[250px] lg:min-h-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              readOnly={isRecording || isTranscribing}
+            />
+          </ScrollArea>
         </div>
       </CardContent>
     </Card>
