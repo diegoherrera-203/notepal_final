@@ -11,6 +11,7 @@ interface InputPanelProps {
   onAudioTranscriptionChange: (value: string) => void;
   userNotes: string;
   onUserNotesChange: (value: string) => void;
+  isReadOnly?: boolean;
 }
 
 export default function InputPanel({
@@ -20,6 +21,7 @@ export default function InputPanel({
   onAudioTranscriptionChange,
   userNotes,
   onUserNotesChange,
+  isReadOnly = false
 }: InputPanelProps) {
   return (
     <Tabs defaultValue="notes" className="flex flex-col h-full">
@@ -38,13 +40,13 @@ export default function InputPanel({
         </TabsTrigger>
       </TabsList>
       <TabsContent value="notes" className="flex-1">
-        <NotesInput value={userNotes} onChange={onUserNotesChange} />
+        <NotesInput value={userNotes} onChange={onUserNotesChange} isReadOnly={isReadOnly} />
       </TabsContent>
       <TabsContent value="pdf" className="flex-1">
-        <PdfInput value={pdfText} onChange={onPdfTextChange} />
+        <PdfInput value={pdfText} onChange={onPdfTextChange} isReadOnly={isReadOnly} />
       </TabsContent>
       <TabsContent value="audio" className="flex-1">
-        <AudioInput value={audioTranscription} onChange={onAudioTranscriptionChange} />
+        <AudioInput value={audioTranscription} onChange={onAudioTranscriptionChange} isReadOnly={isReadOnly} />
       </TabsContent>
     </Tabs>
   );

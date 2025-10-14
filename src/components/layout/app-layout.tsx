@@ -23,8 +23,8 @@ export default function AppLayout() {
 
   // Select the first class by default on initial load
   React.useEffect(() => {
-    if (MOCK_CLASSES.length > 0) {
-      setSelectedClass(MOCK_CLASSES[0]);
+    if (classes.length > 0) {
+      setSelectedClass(classes[0]);
     }
   }, []);
 
@@ -41,9 +41,10 @@ export default function AppLayout() {
   };
 
   const handleDeleteClass = (classId: string) => {
-    setClasses(prev => prev.filter(c => c.id !== classId));
+    const newClasses = classes.filter(c => c.id !== classId);
+    setClasses(newClasses);
     if(selectedClass?.id === classId) {
-        setSelectedClass(classes.length > 1 ? classes[0] : null);
+        setSelectedClass(newClasses.length > 0 ? newClasses[0] : null);
     }
   }
 
@@ -83,7 +84,7 @@ export default function AppLayout() {
           </SidebarFooter>
         </Sidebar>
         <main className="flex-1">
-          <MainPanel selectedClass={selectedClass} key={selectedClass?.id} />
+          <MainPanel selectedClass={selectedClass} onUpdateClass={handleUpdateClass} key={selectedClass?.id} />
         </main>
       </div>
     </SidebarProvider>

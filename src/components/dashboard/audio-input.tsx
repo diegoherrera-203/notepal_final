@@ -14,9 +14,10 @@ type PermissionStatus = 'prompt' | 'granted' | 'denied';
 interface AudioInputProps {
   value: string;
   onChange: (value: string) => void;
+  isReadOnly?: boolean;
 }
 
-export default function AudioInput({ value, onChange }: AudioInputProps) {
+export default function AudioInput({ value, onChange, isReadOnly = false }: AudioInputProps) {
   const [isRecording, setIsRecording] = React.useState(false);
   const [isTranscribing, setIsTranscribing] = React.useState(false);
   const [isSupported, setIsSupported] = React.useState(true);
@@ -194,7 +195,7 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
       </CardHeader>
       <CardContent className="flex flex-col flex-1">
         <div className="flex items-center gap-4 mb-4">
-          <Button type="button" onClick={handleToggleRecording} size="lg" variant={isRecording ? 'destructive' : 'default'} disabled={isTranscribing}>
+          <Button type="button" onClick={handleToggleRecording} size="lg" variant={isRecording ? 'destructive' : 'default'} disabled={isTranscribing || isReadOnly}>
             {isRecording ? <Square className="mr-2" /> : <Mic className="mr-2" />}
             {isRecording ? 'Stop Recording' : 'Start Recording'}
           </Button>
@@ -227,7 +228,7 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
               className="flex-1 min-h-[250px] lg:min-h-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
               value={value}
               onChange={(e) => onChange(e.target.value)}
-              readOnly={isRecording || isTranscribing}
+              readOnly={isRecording || isTranscribing || isReadOnly}
             />
           </ScrollArea>
         </div>

@@ -8,9 +8,10 @@ import { getDocument, GlobalWorkerOptions, version } from 'pdfjs-dist';
 interface PdfInputProps {
   value: string;
   onChange: (value: string) => void;
+  isReadOnly?: boolean;
 }
 
-export default function PdfInput({ value, onChange }: PdfInputProps) {
+export default function PdfInput({ value, onChange, isReadOnly = false }: PdfInputProps) {
   const [files, setFiles] = React.useState<File[]>([]);
   const [isLoading, setIsLoading] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -21,6 +22,12 @@ export default function PdfInput({ value, onChange }: PdfInputProps) {
         GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${version}/pdf.worker.mjs`;
     }
   }, []);
+  
+  React.useEffect(() => {
+    if (value === '') {
+        setFiles([]);
+    }
+  }, [value]);
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = event.target.files;
@@ -78,19 +85,26 @@ export default function PdfInput({ value, onChange }: PdfInputProps) {
           ref={fileInputRef}
           onChange={handleFileChange}
           className="hidden"
-          disabled={isLoading}
+          disabled={isLoading || isReadOnly}
           multiple
         />
         <div
-          className="flex h-32 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border text-center hover:bg-muted"
-          onClick={() => fileInputRef.current?.click()}
+          className={`flex h-32 flex-col items-center justify-center rounded-lg border-2 border-dashed border-border text-center ${isReadOnly ? 'bg-muted/50' : 'cursor-pointer hover:bg-muted'}`}
+          onClick={() => !isReadOnly && fileInputRef.current?.click()}
         >
           {isLoading ? (
             <>
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               <p className="mt-2 text-sm text-muted-foreground">Extracting Text...</p>
             </>
-          ) : (
+          ) : isReadOnly ? (
+             <>
+              <File className="h-8 w-8 text-muted-foreground" />
+              <p className="mt-2 text-sm text-muted-foreground">
+                Viewing existing note content.
+              </p>
+             </>
+          ): (
             <>
               <UploadCloud className="h-8 w-8 text-muted-foreground" />
               <p className="mt-2 text-sm text-muted-foreground">
@@ -105,7 +119,7 @@ export default function PdfInput({ value, onChange }: PdfInputProps) {
             <div className="space-y-2">
                 <div className="flex justify-between items-center">
                     <h4 className="text-sm font-medium">Uploaded Files</h4>
-                     <Button
+                     {!isReadOnly && <Button
                         type="button"
                         variant="ghost"
                         size="sm"
@@ -115,7 +129,7 @@ export default function PdfInput({ value, onChange }: PdfInputProps) {
                         >
                             <X className="h-4 w-4 mr-1" />
                             Remove all
-                        </Button>
+                        </Button>}
                 </div>
                 <div className="space-y-2 max-h-24 overflow-y-auto pr-2">
                     {files.map((file, index) => (

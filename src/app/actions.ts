@@ -2,38 +2,41 @@
 
 import { generateSummaryFromMultipleSources } from '@/ai/flows/generate-summary-from-multiple-sources';
 import { z } from 'zod';
+import { Note } from '@/lib/data';
 
 const summarySchema = z.object({
   pdfText: z.string(),
   audioTranscription: z.string(),
   userNotes: z.string(),
+  title: z.string().optional(),
 });
 
-type State = {
-  summary: string | null;
+export type FormState = {
+  note: Note | null;
   error: string | null;
 };
 
-export async function generateSummaryAction(prevState: State, formData: FormData): Promise<State> {
+export async function generateSummaryAction(prevState: FormState, formData: FormData): Promise<FormState> {
   try {
     const validatedFields = summarySchema.safeParse({
       pdfText: formData.get('pdfText'),
       audioTranscription: formData.get('audioTranscription'),
       userNotes: formData.get('userNotes'),
+      title: formData.get('title'),
     });
 
     if (!validatedFields.success) {
       return {
-        summary: null,
+        note: null,
         error: 'Invalid form data.',
       };
     }
     
-    const { pdfText, audioTranscription, userNotes } = validatedFields.data;
+    const { pdfText, audioTranscription, userNotes, title } = validatedFields.data;
 
     if (!pdfText && !audioTranscription && !userNotes) {
         return {
-            summary: null,
+            note: null,
             error: "Please provide some content to summarize."
         }
     }
@@ -45,12 +48,21 @@ export async function generateSummaryAction(prevState: State, formData: FormData
     });
 
     if (result.summary) {
-      return { summary: result.summary, error: null };
+      const newNote: Note = {
+        id: `note-${Date.now()}`,
+        title: title || `Summary ${new Date().toLocaleDateString()}`,
+        pdfText,
+        audioTranscription,
+        userNotes,
+        summary: result.summary,
+        createdAt: new Date(),
+      }
+      return { note: newNote, error: null };
     } else {
-      return { summary: null, error: 'Failed to generate summary.' };
+      return { note: null, error: 'Failed to generate summary.' };
     }
   } catch (error) {
     console.error(error);
-    return { summary: null, error: 'An unexpected error occurred.' };
+    return { note: null, error: 'An unexpected error occurred.' };
   }
 }

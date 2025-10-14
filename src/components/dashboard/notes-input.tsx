@@ -5,9 +5,10 @@ import { Label } from '@/components/ui/label';
 interface NotesInputProps {
   value: string;
   onChange: (value: string) => void;
+  isReadOnly?: boolean;
 }
 
-export default function NotesInput({ value, onChange }: NotesInputProps) {
+export default function NotesInput({ value, onChange, isReadOnly = false }: NotesInputProps) {
   return (
     <Card className="h-full flex flex-col">
       <CardHeader>
@@ -28,6 +29,7 @@ export default function NotesInput({ value, onChange }: NotesInputProps) {
             className="min-h-[300px] flex-1 lg:min-h-full"
             value={value}
             onChange={(e) => onChange(e.target.value)}
+            readOnly={isReadOnly}
           />
         </div>
       </CardContent>

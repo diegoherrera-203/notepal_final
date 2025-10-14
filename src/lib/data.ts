@@ -1,6 +1,7 @@
 export type Note = {
   id: string;
-  pdfContent: string;
+  title: string;
+  pdfText: string;
   audioTranscription: string;
   userNotes: string;
   summary: string;
@@ -22,7 +23,8 @@ export const MOCK_CLASSES: Class[] = [
     notes: [
       {
         id: 'note-1',
-        pdfContent: 'The Renaissance was a period of great cultural change and achievement in Europe that began in the 14th century in Italy.',
+        title: 'Summary for October 1st, 2023',
+        pdfText: 'The Renaissance was a period of great cultural change and achievement in Europe that began in the 14th century in Italy.',
         audioTranscription: 'Remember to focus on the key figures of the Renaissance like Leonardo da Vinci and Michelangelo.',
         userNotes: 'Key themes: Humanism, art, science. Important city: Florence.',
         summary: 'The Renaissance, starting in 14th century Italy (notably Florence), was a pivotal European era marked by cultural shifts in art and science. Key figures like Leonardo da Vinci and Michelangelo were central, with humanism as a core theme.',
