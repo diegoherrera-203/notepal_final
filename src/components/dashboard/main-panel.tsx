@@ -78,6 +78,10 @@ export default function MainPanel({ selectedClass }: MainPanelProps) {
       </header>
 
       <form action={formAction} className="flex flex-1 flex-col gap-6">
+        <input type="hidden" name="pdfText" value={pdfText} />
+        <input type="hidden" name="audioTranscription" value={audioTranscription} />
+        <input type="hidden" name="userNotes" value={userNotes} />
+        
         <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-2">
           <InputPanel
             pdfText={pdfText}
