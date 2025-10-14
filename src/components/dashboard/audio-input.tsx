@@ -4,8 +4,10 @@ import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Mic, Square, AlertCircle } from 'lucide-react';
+import { Mic, Square, AlertCircle, MicOff } from 'lucide-react';
 import { Label } from '../ui/label';
+
+type PermissionStatus = 'prompt' | 'granted' | 'denied';
 
 interface AudioInputProps {
   value: string;
@@ -15,9 +17,28 @@ interface AudioInputProps {
 export default function AudioInput({ value, onChange }: AudioInputProps) {
   const [isRecording, setIsRecording] = React.useState(false);
   const [isSupported, setIsSupported] = React.useState(true);
+  const [permission, setPermission] = React.useState<PermissionStatus>('prompt');
   const recognitionRef = React.useRef<SpeechRecognition | null>(null);
 
   React.useEffect(() => {
+    const checkPermission = async () => {
+        if (!navigator.permissions) {
+            // Permissions API not supported, proceed with default behavior
+            return;
+        }
+        try {
+            const permissionStatus = await navigator.permissions.query({ name: 'microphone' as any });
+            setPermission(permissionStatus.state as PermissionStatus);
+            permissionStatus.onchange = () => {
+                setPermission(permissionStatus.state as PermissionStatus);
+            };
+        } catch (error) {
+            console.error("Could not check microphone permission:", error);
+        }
+    };
+
+    checkPermission();
+
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       setIsSupported(false);
@@ -40,15 +61,34 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
         onChange((prev) => (prev ? prev + ' ' : '') + finalTranscript);
       }
     };
+    
+    recognition.onerror = (event) => {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            setPermission('denied');
+        }
+        console.error(`Speech recognition error: ${event.error}`);
+        setIsRecording(false);
+    };
+    
+    recognition.onend = () => {
+        if (isRecording) { // If it stops unexpectedly, update state
+            setIsRecording(false);
+        }
+    }
+
 
     recognitionRef.current = recognition;
 
     return () => {
-        if (recognitionRef.current && recognitionRef.current.readyState === 1) { // 1 = listening
-            recognitionRef.current.stop();
+        if (recognitionRef.current && typeof recognitionRef.current.stop === 'function') {
+            try {
+                recognitionRef.current.stop();
+            } catch (e) {
+                // recognition can already be stopped
+            }
         }
     }
-  }, [onChange]);
+  }, [onChange, isRecording]);
 
   const handleToggleRecording = () => {
     if (!recognitionRef.current) return;
@@ -57,6 +97,7 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
       recognitionRef.current.stop();
       setIsRecording(false);
     } else {
+      // This will trigger the permission prompt if it's 'prompt'
       recognitionRef.current.start();
       setIsRecording(true);
     }
@@ -80,6 +121,25 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
         </Card>
     );
   }
+  
+  if (permission === 'denied') {
+    return (
+      <Card className="h-full">
+        <CardHeader>
+          <CardTitle>Audio Transcription</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col items-center justify-center h-full text-center p-4 rounded-lg bg-muted text-muted-foreground">
+            <MicOff className="w-10 h-10 mb-4" />
+            <p className="font-semibold">Microphone Access Denied</p>
+            <p className="text-sm">
+              To use audio transcription, please enable microphone access in your browser settings.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="h-full flex flex-col">
@@ -91,7 +151,7 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
       </CardHeader>
       <CardContent className="flex flex-col flex-1">
         <div className="flex items-center gap-4 mb-4">
-          <Button type="button" onClick={handleToggleRecording} size="lg" variant={isRecording ? 'destructive' : 'default'}>
+          <Button type="button" onClick={handleToggleRecording} size="lg" variant={isRecording ? 'destructive' : 'default'} disabled={permission !== 'granted' && !isRecording && permission !== 'prompt'}>
             {isRecording ? <Square className="mr-2" /> : <Mic className="mr-2" />}
             {isRecording ? 'Stop Recording' : 'Start Recording'}
           </Button>
