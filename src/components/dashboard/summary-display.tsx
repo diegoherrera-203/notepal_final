@@ -32,24 +32,24 @@ export default function SummaryDisplay({ summary, isLoading }: SummaryDisplayPro
   const renderMarkdown = (text: string) => {
     let html = text;
     // Headers
-    html = html.replace(/^### (.*$)/gim, '<h3 class="font-headline text-lg mt-4 mb-2">$1</h3>');
-    html = html.replace(/^## (.*$)/gim, '<h2 class="font-headline text-xl mt-6 mb-3 border-b pb-2">$1</h2>');
-    html = html.replace(/^# (.*$)/gim, '<h1 class="font-headline text-2xl mt-8 mb-4 border-b pb-2">$1</h1>');
+    html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+    html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+    html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
     // Bold
     html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
     // Italics
     html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
     // Lists
-    html = html.replace(/^\s*[-*] (.*$)/gim, '<li class="ml-4">$1</li>');
-    html = html.replace(/<\/li>\s*<li/g, '</li><li'); // Fix spacing between list items
-    html = html.replace(/(<li.*?>.*?<\/li>)/gs, '<ul>$1</ul>');
-     // Replace isolated <ul> tags around each <li> with a single <ul> wrapper
-    html = html.replace(/<\/ul>\s*<ul>/g, '');
+    html = html.replace(/^\s*[-*] (.*$)/gim, '<li>$1</li>');
+    
+    // Group list items under a single <ul>
+    html = html.replace(/<li>/g, '<ul><li>');
+    html = html.replace(/<\/li>/g, '</li></ul>');
+    html = html.replace(/<\/ul>\n<ul>/g, '\n');
 
-
-    // Paragraphs
+    // Paragraphs - wrap lines that are not part of other tags
     html = html.split('\n\n').map(p => {
-      if (p.trim().startsWith('<')) return p; // Don't wrap existing HTML elements
+      if (p.trim().startsWith('<')) return p;
       return p ? `<p>${p}</p>` : '';
     }).join('');
 
@@ -72,7 +72,7 @@ export default function SummaryDisplay({ summary, isLoading }: SummaryDisplayPro
           <LoadingState />
         ) : summary ? (
           <div 
-            className="prose prose-sm dark:prose-invert max-w-none text-foreground font-body"
+            className="prose prose-sm dark:prose-invert max-w-none text-foreground prose-h1:font-headline prose-h2:font-headline prose-h3:font-headline prose-p:font-body"
             dangerouslySetInnerHTML={renderMarkdown(summary)}
           />
         ) : (
