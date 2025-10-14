@@ -8,25 +8,35 @@ import { useToast } from '@/hooks/use-toast';
 import type { Class, Note } from '@/lib/data';
 
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Wand2 } from 'lucide-react';
+import { PlusCircle, Wand2, Save } from 'lucide-react';
 import EmptyState from './empty-state';
 import InputPanel from './input-panel';
 import SummaryDisplay from './summary-display';
 import { ScrollArea } from '../ui/scroll-area';
 import { Card } from '../ui/card';
 import { format } from 'date-fns';
+import { Input } from '../ui/input';
 
 const initialState: FormState = {
   note: null,
   error: null,
 };
 
-function SubmitButton() {
+function SubmitButton({ isEditing }: { isEditing: boolean }) {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" disabled={pending} className="w-full sm:w-auto" size="lg">
-      <Wand2 className="mr-2 h-5 w-5" />
-      {pending ? 'Generating...' : 'Generate Summary & Save Note'}
+      {isEditing ? (
+        <>
+          <Wand2 className="mr-2 h-5 w-5" />
+          {pending ? 'Regenerating...' : 'Regenerate Summary'}
+        </>
+      ) : (
+        <>
+          <Save className="mr-2 h-5 w-5" />
+          {pending ? 'Saving...' : 'Generate & Save Note'}
+        </>
+      )}
     </Button>
   );
 }
@@ -78,6 +88,7 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
   const [pdfText, setPdfText] = React.useState('');
   const [audioTranscription, setAudioTranscription] = React.useState('');
   const [userNotes, setUserNotes] = React.useState('');
+  const [title, setTitle] = React.useState('');
   
   const { pending } = useFormStatus();
 
@@ -90,27 +101,36 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
       });
     }
     if (state.note && selectedClass) {
+        const existingNoteIndex = selectedClass.notes.findIndex(n => n.id === state.note!.id);
+
+        let updatedNotes: Note[];
+
+        if (existingNoteIndex > -1) {
+            // Update existing note
+            updatedNotes = selectedClass.notes.map((n, index) => index === existingNoteIndex ? state.note! : n);
+        } else {
+            // Add new note
+            updatedNotes = [...selectedClass.notes, state.note];
+        }
+
         const updatedClass = {
             ...selectedClass,
-            notes: [...selectedClass.notes, state.note]
+            notes: updatedNotes
         }
         onUpdateClass(updatedClass);
         setSelectedNote(state.note);
-
-        // Reset inputs for next note
-        setPdfText('');
-        setAudioTranscription('');
-        setUserNotes('');
     }
   }, [state, toast]);
 
-  // Reset inputs when class/note changes
+  // Reset inputs when class changes, or when creating a new note
   React.useEffect(() => {
     if (selectedNote) {
+        setTitle(selectedNote.title);
         setPdfText(selectedNote.pdfText);
         setAudioTranscription(selectedNote.audioTranscription);
         setUserNotes(selectedNote.userNotes);
     } else {
+        setTitle('');
         setPdfText('');
         setAudioTranscription('');
         setUserNotes('');
@@ -130,12 +150,12 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
   return (
     <div className="flex h-full flex-col">
       <header className="p-4 md:p-6 lg:p-8 flex items-center justify-between border-b">
-        <div>
+        <div className="w-full">
             <h1 className="font-headline text-3xl font-bold text-foreground md:text-4xl">
               {selectedClass.name}
             </h1>
             <p className="text-muted-foreground">
-              {selectedNote ? selectedNote.title : "Create a new note"}
+              {selectedNote ? "Editing Note" : "Create a new note"}
             </p>
         </div>
       </header>
@@ -144,11 +164,20 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
         <NoteList notes={selectedClass.notes} selectedNote={selectedNote} onSelectNote={setSelectedNote} />
         <div className="flex-1 flex flex-col p-4 md:p-6 lg:p-8 overflow-y-auto">
             <form action={formAction} className="flex flex-1 flex-col gap-6">
+                <input type="hidden" name="id" value={selectedNote?.id || ''} />
                 <input type="hidden" name="pdfText" value={pdfText} />
                 <input type="hidden" name="audioTranscription" value={audioTranscription} />
                 <input type="hidden" name="userNotes" value={userNotes} />
-                { selectedNote && <input type="hidden" name="title" value={selectedNote.title} />}
                 
+                <Input 
+                    name="title"
+                    placeholder="Note Title (e.g. Lecture 1 Summary)"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="text-lg font-semibold"
+                    required
+                />
+
                 <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-2">
                 <InputPanel
                     pdfText={pdfText}
@@ -157,16 +186,14 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
                     onAudioTranscriptionChange={setAudioTranscription}
                     userNotes={userNotes}
                     onUserNotesChange={setUserNotes}
-                    isReadOnly={!!selectedNote}
+                    isReadOnly={pending}
                 />
                 <SummaryDisplay summary={currentSummary} isLoading={pending} />
                 </div>
                 
-                {!selectedNote && (
-                    <div className="mt-auto flex justify-end pt-6 border-t">
-                        <SubmitButton />
-                    </div>
-                )}
+                <div className="mt-auto flex justify-end pt-6 border-t">
+                    <SubmitButton isEditing={!!selectedNote} />
+                </div>
             </form>
         </div>
     </div>

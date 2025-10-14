@@ -5,10 +5,11 @@ import { z } from 'zod';
 import { Note } from '@/lib/data';
 
 const summarySchema = z.object({
+  id: z.string().optional(),
+  title: z.string(),
   pdfText: z.string(),
   audioTranscription: z.string(),
   userNotes: z.string(),
-  title: z.string().optional(),
 });
 
 export type FormState = {
@@ -19,10 +20,11 @@ export type FormState = {
 export async function generateSummaryAction(prevState: FormState, formData: FormData): Promise<FormState> {
   try {
     const validatedFields = summarySchema.safeParse({
+      id: formData.get('id'),
+      title: formData.get('title'),
       pdfText: formData.get('pdfText'),
       audioTranscription: formData.get('audioTranscription'),
       userNotes: formData.get('userNotes'),
-      title: formData.get('title'),
     });
 
     if (!validatedFields.success) {
@@ -32,7 +34,7 @@ export async function generateSummaryAction(prevState: FormState, formData: Form
       };
     }
     
-    const { pdfText, audioTranscription, userNotes, title } = validatedFields.data;
+    const { id, title, pdfText, audioTranscription, userNotes } = validatedFields.data;
 
     if (!pdfText && !audioTranscription && !userNotes) {
         return {
@@ -48,16 +50,16 @@ export async function generateSummaryAction(prevState: FormState, formData: Form
     });
 
     if (result.summary) {
-      const newNote: Note = {
-        id: `note-${Date.now()}`,
+      const noteData: Note = {
+        id: id || `note-${Date.now()}`,
         title: title || `Summary ${new Date().toLocaleDateString()}`,
         pdfText,
         audioTranscription,
         userNotes,
         summary: result.summary,
-        createdAt: new Date(),
+        createdAt: new Date(), // This will update the createdAt on every regeneration.
       }
-      return { note: newNote, error: null };
+      return { note: noteData, error: null };
     } else {
       return { note: null, error: 'Failed to generate summary.' };
     }

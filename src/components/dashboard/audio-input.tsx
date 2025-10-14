@@ -102,8 +102,8 @@ export default function AudioInput({ value, onChange, isReadOnly = false }: Audi
     }
     
     if (recognitionRef.current) {
-        fullTranscriptRef.current = '';
-        onChange('');
+        fullTranscriptRef.current = value;
+        onChange(value);
         try {
             recognitionRef.current.start();
             setIsRecording(true);

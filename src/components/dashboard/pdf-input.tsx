@@ -24,10 +24,12 @@ export default function PdfInput({ value, onChange, isReadOnly = false }: PdfInp
   }, []);
   
   React.useEffect(() => {
-    if (value === '') {
+    // This effect is to handle clearing files when a new note is created.
+    // If the value is empty and we have files, it means we switched to a new note.
+    if (value === '' && files.length > 0) {
         setFiles([]);
     }
-  }, [value]);
+  }, [value, files]);
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = event.target.files;
@@ -58,6 +60,10 @@ export default function PdfInput({ value, onChange, isReadOnly = false }: PdfInp
         onChange(value + '\nError parsing one or more PDFs. Please try again.');
       } finally {
         setIsLoading(false);
+        // Reset file input to allow re-uploading the same file
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
       }
     }
   };
@@ -97,20 +103,13 @@ export default function PdfInput({ value, onChange, isReadOnly = false }: PdfInp
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               <p className="mt-2 text-sm text-muted-foreground">Extracting Text...</p>
             </>
-          ) : isReadOnly ? (
-             <>
-              <File className="h-8 w-8 text-muted-foreground" />
-              <p className="mt-2 text-sm text-muted-foreground">
-                Viewing existing note content.
-              </p>
-             </>
-          ): (
+          ) : (
             <>
               <UploadCloud className="h-8 w-8 text-muted-foreground" />
               <p className="mt-2 text-sm text-muted-foreground">
                 Click or drag to upload PDFs
               </p>
-              <p className="text-xs text-muted-foreground/80">Max file size per file: 10MB</p>
+              <p className="text-xs text-muted-foreground/80">Text from PDFs will be added to the input.</p>
             </>
           )}
         </div>
@@ -128,7 +127,7 @@ export default function PdfInput({ value, onChange, isReadOnly = false }: PdfInp
                         disabled={isLoading}
                         >
                             <X className="h-4 w-4 mr-1" />
-                            Remove all
+                            Clear Uploads & Text
                         </Button>}
                 </div>
                 <div className="space-y-2 max-h-24 overflow-y-auto pr-2">
@@ -143,14 +142,17 @@ export default function PdfInput({ value, onChange, isReadOnly = false }: PdfInp
                 </div>
             </div>
         )}
-
+        
         <textarea
-            id="pdfText"
-            name="pdfText"
-            value={value}
-            readOnly
-            className="hidden"
-          />
+          id="pdfText"
+          name="pdfText"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          readOnly={isReadOnly}
+          placeholder="Extracted PDF text will appear here..."
+          className="min-h-[150px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        />
+
       </CardContent>
     </Card>
   );
