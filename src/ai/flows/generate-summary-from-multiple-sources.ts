@@ -34,6 +34,8 @@ const summarizePrompt = ai.definePrompt({
 
 Your task is to synthesize the information from the provided sources into a single, well-structured summary. You must expand on the key points, including everything that might be considered important. Your language must be exceptionally precise and concise.
 
+**CRITICAL:** You must ONLY use information from the provided "Input Sources." Do not add any information from external knowledge, and do not make up any details.
+
 **Formatting Guidelines:**
 - Use Markdown for formatting.
 - Use headings (#, ##), bold text, and bullet points to structure the information.
