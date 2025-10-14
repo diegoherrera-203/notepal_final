@@ -3,8 +3,7 @@ import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { UploadCloud, File, X, Loader2 } from 'lucide-react';
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
-import 'pdfjs-dist/build/pdf.worker.mjs';
+import { getDocument, GlobalWorkerOptions, version } from 'pdfjs-dist';
 
 interface PdfInputProps {
   value: string;
@@ -18,9 +17,7 @@ export default function PdfInput({ value, onChange }: PdfInputProps) {
 
   React.useEffect(() => {
     // Set workerSrc to avoid issues with Next.js.
-    GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${
-      (getDocument('').promise as any).version
-    }/pdf.worker.mjs`;
+    GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${version}/pdf.worker.mjs`;
   }, []);
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
