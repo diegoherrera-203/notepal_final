@@ -3,8 +3,8 @@
  * @fileOverview A flow to generate a comprehensive summary from multiple sources including PDFs, audio transcriptions, and user notes.
  *
  * - generateSummaryFromMultipleSources - A function that orchestrates the summary generation process.
- * - GenerateSummaryFromMultipleSourcesInput - The input type for the generateSummaryFromMultipleSources function.
- * - GenerateSummaryFromMultipleSourcesOutput - The return type for the generateSummaryFromMultipleSources function.
+ * - GenerateSummaryFromMultipleSourcesInput - The input type for the generateSummaryFrom-multipleSources function.
+ * - GenerateSummaryFromMultipleSourcesOutput - The return type for the generateSummaryFrom-multipleSources function.
  */
 
 import {ai} from '@/ai/genkit';
@@ -30,14 +30,14 @@ const summarizePrompt = ai.definePrompt({
   name: 'summarizePrompt',
   input: {schema: GenerateSummaryFromMultipleSourcesInputSchema},
   output: {schema: GenerateSummaryFromMultipleSourcesOutputSchema},
-  prompt: `You are an expert summarizer, skilled at creating beautiful, concise, and informative summaries from multiple sources.
+  prompt: `You are an expert summarizer, skilled at creating beautiful, comprehensive, and informative summaries from multiple sources.
 
-Your task is to synthesize the information from the provided sources into a single, well-structured summary.
+Your task is to synthesize the information from the provided sources into a single, well-structured summary. You must expand on the key points, including everything that might be considered important, but be precise.
 
 **Formatting Guidelines:**
 - Use Markdown for formatting.
 - Use headings (#, ##), bold text, and bullet points to structure the information.
-- Keep the summary concise and to the point.
+- The summary must be comprehensive. Do not leave out any details that could be important.
 - The tone should be clear, professional, and easy to read.
 
 **Input Sources:**
