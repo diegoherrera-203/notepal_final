@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { Class, Note } from '@/lib/data';
 
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Wand2, Save } from 'lucide-react';
+import { PlusCircle, Wand2, Save, PanelLeft } from 'lucide-react';
 import EmptyState from './empty-state';
 import InputPanel from './input-panel';
 import SummaryDisplay from './summary-display';
@@ -16,6 +16,8 @@ import { ScrollArea } from '../ui/scroll-area';
 import { Card } from '../ui/card';
 import { format } from 'date-fns';
 import { Input } from '../ui/input';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 
 const initialState: FormState = {
   note: null,
@@ -49,7 +51,7 @@ interface NoteListProps {
 
 function NoteList({ notes, selectedNote, onSelectNote }: NoteListProps) {
     return (
-        <Card className="w-full md:w-64 flex flex-col">
+        <Card className="w-full md:w-64 flex flex-col h-full">
             <div className="p-4 border-b">
                 <Button variant="outline" className="w-full" onClick={() => onSelectNote(null)}>
                     <PlusCircle className="mr-2 h-4 w-4" />
@@ -89,6 +91,7 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
   const [audioTranscription, setAudioTranscription] = React.useState('');
   const [userNotes, setUserNotes] = React.useState('');
   const [title, setTitle] = React.useState('');
+  const [isNoteListOpen, setIsNoteListOpen] = React.useState(true);
   
   const formRef = React.useRef<HTMLFormElement>(null);
   const { pending } = useFormStatus();
@@ -158,36 +161,44 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
   const currentSummary = selectedNote ? selectedNote.summary : state.note?.id !== selectedNote?.id ? state.note?.summary ?? null : selectedNote?.summary ?? null;
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="p-4 md:p-6 lg:p-8 flex items-center justify-between border-b shrink-0">
-        <div className="w-full">
-            <h1 className="font-headline text-3xl font-bold text-foreground md:text-4xl">
-              {selectedClass.name}
-            </h1>
-            <p className="text-muted-foreground">
-              {selectedNote ? "Editing Note" : "Create a new note"}
-            </p>
-        </div>
-      </header>
-    
-    <div className="flex flex-1 overflow-hidden">
-        <NoteList notes={selectedClass.notes} selectedNote={selectedNote} onSelectNote={handleSelectNote} />
+    <TooltipProvider>
+      <div className="flex flex-1 overflow-hidden">
+        <Collapsible open={isNoteListOpen} onOpenChange={setIsNoteListOpen}>
+          <CollapsibleContent asChild>
+            <div className="h-full">
+              <NoteList notes={selectedClass.notes} selectedNote={selectedNote} onSelectNote={handleSelectNote} />
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
         <div className="flex-1 flex flex-col p-4 md:p-6 lg:p-8 overflow-y-auto">
             <form action={formAction} ref={formRef} className="flex flex-1 flex-col gap-6">
+                <div className="flex items-center gap-2">
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <CollapsibleTrigger asChild>
+                                <Button variant="ghost" size="icon">
+                                    <PanelLeft className={`h-5 w-5 transition-transform duration-300 ${isNoteListOpen ? '' : 'rotate-180'}`} />
+                                </Button>
+                            </CollapsibleTrigger>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">
+                            <p>{isNoteListOpen ? 'Collapse Notes' : 'Expand Notes'}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                    <Input 
+                        name="title"
+                        placeholder="Note Title (e.g. Lecture 1 Summary)"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        className="text-lg font-semibold"
+                        required
+                    />
+                </div>
                 <input type="hidden" name="id" value={selectedNote?.id || ''} />
                 <input type="hidden" name="pdfText" value={pdfText} />
                 <input type="hidden" name="audioTranscription" value={audioTranscription} />
                 <input type="hidden" name="userNotes" value={userNotes} />
                 
-                <Input 
-                    name="title"
-                    placeholder="Note Title (e.g. Lecture 1 Summary)"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="text-lg font-semibold"
-                    required
-                />
-
                 <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-2 min-h-0">
                 <InputPanel
                     pdfText={pdfText}
@@ -207,7 +218,6 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
             </form>
         </div>
     </div>
-
-    </div>
+    </TooltipProvider>
   );
 }
