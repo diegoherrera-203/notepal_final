@@ -163,28 +163,36 @@ export default function MainPanel({ selectedClass, onUpdateClass }: MainPanelPro
   return (
     <TooltipProvider>
       <div className="flex flex-1 overflow-hidden">
-        <Collapsible open={isNoteListOpen} onOpenChange={setIsNoteListOpen}>
-          <CollapsibleContent asChild>
-            <div className="h-full">
-              <NoteList notes={selectedClass.notes} selectedNote={selectedNote} onSelectNote={handleSelectNote} />
+        <Collapsible
+          open={isNoteListOpen}
+          onOpenChange={setIsNoteListOpen}
+          className="flex-shrink-0"
+        >
+          <div className="flex items-start h-full">
+            <CollapsibleContent asChild>
+              <div className="h-full">
+                <NoteList notes={selectedClass.notes} selectedNote={selectedNote} onSelectNote={handleSelectNote} />
+              </div>
+            </CollapsibleContent>
+            <div className="h-full border-l flex items-center">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <CollapsibleTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-12 w-8 rounded-none">
+                      <PanelLeft className={`h-5 w-5 transition-transform duration-300 ${isNoteListOpen ? 'rotate-180' : ''}`} />
+                    </Button>
+                  </CollapsibleTrigger>
+                </TooltipTrigger>
+                <TooltipContent side="right">
+                  <p>{isNoteListOpen ? 'Collapse Notes' : 'Expand Notes'}</p>
+                </TooltipContent>
+              </Tooltip>
             </div>
-          </CollapsibleContent>
+          </div>
         </Collapsible>
         <div className="flex-1 flex flex-col p-4 md:p-6 lg:p-8 overflow-y-auto">
             <form action={formAction} ref={formRef} className="flex flex-1 flex-col gap-6">
                 <div className="flex items-center gap-2">
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <CollapsibleTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                    <PanelLeft className={`h-5 w-5 transition-transform duration-300 ${isNoteListOpen ? '' : 'rotate-180'}`} />
-                                </Button>
-                            </CollapsibleTrigger>
-                        </TooltipTrigger>
-                        <TooltipContent side="bottom">
-                            <p>{isNoteListOpen ? 'Collapse Notes' : 'Expand Notes'}</p>
-                        </TooltipContent>
-                    </Tooltip>
                     <Input 
                         name="title"
                         placeholder="Note Title (e.g. Lecture 1 Summary)"
