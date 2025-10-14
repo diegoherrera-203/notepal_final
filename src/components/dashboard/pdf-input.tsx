@@ -29,7 +29,7 @@ export default function PdfInput({ value, onChange }: PdfInputProps) {
       setFiles(prev => [...prev, ...newFiles]);
       setIsLoading(true);
       
-      let allText = '';
+      let allText = value; // Start with existing text
       try {
         for (const file of newFiles) {
           const arrayBuffer = await file.arrayBuffer();
@@ -45,7 +45,7 @@ export default function PdfInput({ value, onChange }: PdfInputProps) {
           fileText += `--- END OF ${file.name} ---\n\n`;
           allText += fileText;
         }
-        onChange(value + allText);
+        onChange(allText);
       } catch (error) {
         console.error('Error parsing PDFs:', error);
         onChange(value + '\nError parsing one or more PDFs. Please try again.');
@@ -55,13 +55,9 @@ export default function PdfInput({ value, onChange }: PdfInputProps) {
     }
   };
 
-  const handleRemoveFile = (fileToRemove: File) => {
-    setFiles(files.filter(f => f !== fileToRemove));
-    // This is a simplified approach; re-extracting text would be more accurate
-    // but for now we will just let the user re-upload if they remove the wrong file
-    // by clearing everything. A more robust solution would parse and remove only the specific file's text.
-    onChange('');
-    setFiles([]); 
+  const handleRemoveAllFiles = () => {
+    setFiles([]);
+    onChange(''); 
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -107,25 +103,30 @@ export default function PdfInput({ value, onChange }: PdfInputProps) {
         
         {files.length > 0 && (
             <div className="space-y-2">
-                <h4 className="text-sm font-medium">Uploaded Files</h4>
-                {files.map((file, index) => (
-                    <div key={index} className="flex items-center justify-between rounded-lg border bg-muted/50 p-2">
-                        <div className="flex items-center gap-2">
-                            <File className="h-5 w-5 text-primary" />
-                            <span className="text-sm font-medium truncate max-w-xs">{file.name}</span>
-                        </div>
-                        <Button
+                <div className="flex justify-between items-center">
+                    <h4 className="text-sm font-medium">Uploaded Files</h4>
+                     <Button
                         type="button"
                         variant="ghost"
-                        size="icon"
-                        onClick={() => handleRemoveFile(file)}
-                        className="h-6 w-6"
+                        size="sm"
+                        onClick={handleRemoveAllFiles}
+                        className="text-destructive hover:text-destructive"
                         disabled={isLoading}
                         >
-                            <X className="h-4 w-4" />
+                            <X className="h-4 w-4 mr-1" />
+                            Remove all
                         </Button>
-                    </div>
-                ))}
+                </div>
+                <div className="space-y-2 max-h-24 overflow-y-auto pr-2">
+                    {files.map((file, index) => (
+                        <div key={index} className="flex items-center justify-between rounded-lg border bg-muted/50 p-2">
+                            <div className="flex items-center gap-2 overflow-hidden">
+                                <File className="h-5 w-5 text-primary flex-shrink-0" />
+                                <span className="text-sm font-medium truncate">{file.name}</span>
+                            </div>
+                        </div>
+                    ))}
+                </div>
             </div>
         )}
 
