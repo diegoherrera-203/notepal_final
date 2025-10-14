@@ -2,6 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { Wand2 } from 'lucide-react';
 import React from 'react';
+import { ScrollArea } from '../ui/scroll-area';
 
 interface SummaryDisplayProps {
   summary: string | null;
@@ -30,45 +31,33 @@ const LoadingState = () => (
 export default function SummaryDisplay({ summary, isLoading }: SummaryDisplayProps) {
   // A simple markdown to HTML converter
   const renderMarkdown = (text: string) => {
+    if (!text) return { __html: '' };
+
     let html = text
       .replace(/^### (.*$)/gim, '<h3>$1</h3>')
       .replace(/^## (.*$)/gim, '<h2>$1</h2>')
       .replace(/^# (.*$)/gim, '<h1>$1</h1>')
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em>$1</em>')
-      .replace(/\n/g, '<br />'); // Convert newlines to <br> for paragraphs
-
-    // Handle lists - this is a simplified version
-    const listRegex = /<br \/>- (.*?)(?=<br \/>- |$)/gs;
-    html = html.replace(listRegex, '<ul><li>$1</li></ul>')
-      .replace(/<\/ul><br \/><ul>/g, ''); // Merge adjacent lists
-
-    // Refine list items
-    html = html.replace(/<li>(.*?)(<br \/>- (.*?))+/g, (match, firstItem, ...rest) => {
-        const items = match.split(/<br \/>- /).map(item => `<li>${item.replace('<li>','')}</li>`);
-        return items.join('');
-    });
-    
-    // Process paragraphs for non-list and non-header content
-    const blocks = html.split(/(<h1>.*?<\/h1>|<h2>.*?<\/h2>|<h3>.*?<\/h3>|<ul>.*?<\/ul>)/)
-      .filter(block => block.trim() !== '');
+      .replace(/\*(.*?)\*/g, '<em>$1</em>');
+      
+    const blocks = html.split('\n\n');
 
     const processedBlocks = blocks.map(block => {
-        if (block.startsWith('<h') || block.startsWith('<ul')) {
+        if (block.startsWith('- ')) {
+            const listItems = block.split('\n').map(item => `<li>${item.replace('- ', '')}</li>`).join('');
+            return `<ul>${listItems}</ul>`;
+        }
+        if (block.startsWith('<h3>') || block.startsWith('<h2>') || block.startsWith('<h1>')) {
             return block;
         }
-        // Wrap remaining text in paragraphs, removing extra breaks
-        return `<p>${block.replace(/(<br \/>)+/g, '<br />').replace(/^<br \/>|<br \/>$/g, '')}</p>`;
-    });
+        return `<p>${block.replace(/\n/g, '<br/>')}</p>`;
+    }).join('');
 
-    html = processedBlocks.join('');
-
-
-    return { __html: html };
+    return { __html: processedBlocks };
   };
 
   return (
-    <Card className="h-full">
+    <Card className="h-full flex flex-col">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
             <Wand2 className="text-primary" />
@@ -78,19 +67,21 @@ export default function SummaryDisplay({ summary, isLoading }: SummaryDisplayPro
           A synthesized summary from your provided content will appear here.
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        {isLoading ? (
-          <LoadingState />
-        ) : summary ? (
-          <div 
-            className="prose prose-sm dark:prose-invert max-w-none text-foreground prose-h1:font-headline prose-h2:font-headline prose-h3:font-headline prose-p:font-body"
-            dangerouslySetInnerHTML={renderMarkdown(summary)}
-          />
-        ) : (
-          <div className="flex h-[300px] items-center justify-center rounded-lg border border-dashed bg-muted/50 p-8 text-center text-muted-foreground">
-            <p>Your generated summary will be displayed here once you provide some content and click "Generate Summary".</p>
-          </div>
-        )}
+      <CardContent className="flex-1 overflow-hidden">
+        <ScrollArea className="h-full">
+            {isLoading ? (
+            <LoadingState />
+            ) : summary ? (
+            <div 
+                className="prose prose-sm dark:prose-invert max-w-none text-foreground prose-h1:font-headline prose-h2:font-headline prose-h3:font-headline prose-p:font-body pr-4"
+                dangerouslySetInnerHTML={renderMarkdown(summary)}
+            />
+            ) : (
+            <div className="flex h-[300px] items-center justify-center rounded-lg border border-dashed bg-muted/50 p-8 text-center text-muted-foreground">
+                <p>Your generated summary will be displayed here once you provide some content and click "Generate Summary".</p>
+            </div>
+            )}
+        </ScrollArea>
       </CardContent>
     </Card>
   );
