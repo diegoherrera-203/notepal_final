@@ -6,7 +6,6 @@ import { generateSummaryAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import type { Class } from '@/lib/data';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Wand2 } from 'lucide-react';
 import EmptyState from './empty-state';
@@ -25,8 +24,8 @@ const initialState = {
 function SubmitButton() {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} className="w-full sm:w-auto">
-      <Wand2 className="mr-2" />
+    <Button type="submit" disabled={pending} className="w-full sm:w-auto" size="lg">
+      <Wand2 className="mr-2 h-5 w-5" />
       {pending ? 'Generating...' : 'Generate Summary'}
     </Button>
   );
@@ -50,19 +49,29 @@ export default function MainPanel({ selectedClass }: MainPanelProps) {
     }
   }, [state.error, toast]);
 
+  // Reset inputs when class changes
+  React.useEffect(() => {
+    setPdfText('');
+    setAudioTranscription('');
+    setUserNotes('');
+    // We can't reset form state directly here, but it will be cleared on next generation.
+  }, [selectedClass]);
+
   if (!selectedClass) {
     return <EmptyState />;
   }
 
   return (
     <div className="flex h-full flex-col p-4 md:p-6 lg:p-8">
-      <header className="mb-6">
-        <h1 className="font-headline text-3xl font-bold text-foreground md:text-4xl">
-          {selectedClass.name}
-        </h1>
-        <p className="text-muted-foreground">
-          Combine PDFs, recordings, and notes into a single summary.
-        </p>
+      <header className="mb-6 flex items-center justify-between">
+        <div>
+            <h1 className="font-headline text-3xl font-bold text-foreground md:text-4xl">
+              {selectedClass.name}
+            </h1>
+            <p className="text-muted-foreground">
+              Combine PDFs, recordings, and notes into a single summary.
+            </p>
+        </div>
       </header>
 
       <form action={formAction} className="flex flex-1 flex-col gap-6">
@@ -78,7 +87,7 @@ export default function MainPanel({ selectedClass }: MainPanelProps) {
           <SummaryDisplay summary={state.summary} isLoading={useFormStatus().pending} />
         </div>
         
-        <div className="flex justify-end pt-4 border-t">
+        <div className="mt-auto flex justify-end pt-6 border-t">
           <SubmitButton />
         </div>
       </form>

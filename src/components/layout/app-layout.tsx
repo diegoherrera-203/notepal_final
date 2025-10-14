@@ -4,12 +4,9 @@ import * as React from 'react';
 import {
   SidebarProvider,
   Sidebar,
-  SidebarInset,
   SidebarHeader,
   SidebarContent,
   SidebarFooter,
-  SidebarTrigger,
-  SidebarRail,
 } from '@/components/ui/sidebar';
 import ClassNavigation from '@/components/dashboard/class-navigation';
 import MainPanel from '@/components/dashboard/main-panel';
@@ -17,55 +14,78 @@ import type { Class } from '@/lib/data';
 import { MOCK_CLASSES } from '@/lib/data';
 import Logo from './logo';
 import { Button } from '../ui/button';
-import { PlusCircle, UserCircle } from 'lucide-react';
+import { UserCircle, LogOut } from 'lucide-react';
 import { Separator } from '../ui/separator';
 
 export default function AppLayout() {
-  const [selectedClass, setSelectedClass] = React.useState<Class | null>(MOCK_CLASSES[0] || null);
+  const [selectedClass, setSelectedClass] = React.useState<Class | null>(null);
   const [classes, setClasses] = React.useState<Class[]>(MOCK_CLASSES);
 
-  const handleCreateClass = () => {
-    const newClassName = `New Class ${classes.filter(c => c.name.startsWith("New Class")).length + 1}`;
-    const newClass: Class = {
-      id: `new-class-${Date.now()}`,
-      name: newClassName,
-      icon: 'Book', // default icon
-      notes: [],
-    };
+  // Select the first class by default on initial load
+  React.useEffect(() => {
+    if (MOCK_CLASSES.length > 0) {
+      setSelectedClass(MOCK_CLASSES[0]);
+    }
+  }, []);
+
+  const handleCreateClass = (newClass: Class) => {
     setClasses(prev => [...prev, newClass]);
     setSelectedClass(newClass);
   };
 
+  const handleUpdateClass = (updatedClass: Class) => {
+    setClasses(prev => prev.map(c => c.id === updatedClass.id ? updatedClass : c));
+    if (selectedClass?.id === updatedClass.id) {
+        setSelectedClass(updatedClass);
+    }
+  };
+
+  const handleDeleteClass = (classId: string) => {
+    setClasses(prev => prev.filter(c => c.id !== classId));
+    if(selectedClass?.id === classId) {
+        setSelectedClass(classes.length > 1 ? classes[0] : null);
+    }
+  }
 
   return (
     <SidebarProvider>
-      <Sidebar>
-        <SidebarHeader>
-          <div className="flex h-10 items-center gap-2">
-            <SidebarTrigger className="flex-0 md:hidden" />
+      <div className="flex min-h-screen bg-background">
+        <Sidebar
+          collapsible="icon"
+          variant="sidebar"
+          className="border-r border-border/50"
+        >
+          <SidebarHeader>
             <Logo />
-          </div>
-        </SidebarHeader>
-        <SidebarContent>
-          <ClassNavigation 
-            classes={classes} 
-            selectedClass={selectedClass} 
-            onSelectClass={setSelectedClass}
-            onCreateClass={handleCreateClass}
-          />
-        </SidebarContent>
-        <SidebarFooter className="p-2">
-            <Separator className="mb-2" />
-            <Button variant="ghost" className="w-full justify-start gap-2">
-                <UserCircle className="h-5 w-5" />
-                <span className="font-semibold">Account</span>
-            </Button>
-        </SidebarFooter>
-      </Sidebar>
-      <SidebarRail />
-      <SidebarInset>
-        <MainPanel selectedClass={selectedClass} key={selectedClass?.id} />
-      </SidebarInset>
+          </SidebarHeader>
+          <SidebarContent>
+            <ClassNavigation 
+              classes={classes} 
+              selectedClass={selectedClass} 
+              onSelectClass={setSelectedClass}
+              onCreateClass={handleCreateClass}
+              onUpdateClass={handleUpdateClass}
+              onDeleteClass={handleDeleteClass}
+            />
+          </SidebarContent>
+          <SidebarFooter>
+              <Separator className="my-2" />
+              <div className="flex flex-col gap-2 p-2">
+                <Button variant="ghost" className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground">
+                    <UserCircle className="h-5 w-5" />
+                    <span>Account</span>
+                </Button>
+                <Button variant="ghost" className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground">
+                    <LogOut className="h-5 w-5" />
+                    <span>Log Out</span>
+                </Button>
+              </div>
+          </SidebarFooter>
+        </Sidebar>
+        <main className="flex-1">
+          <MainPanel selectedClass={selectedClass} key={selectedClass?.id} />
+        </main>
+      </div>
     </SidebarProvider>
   );
 }

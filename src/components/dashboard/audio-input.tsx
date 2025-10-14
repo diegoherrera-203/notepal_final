@@ -44,7 +44,7 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
     recognitionRef.current = recognition;
 
     return () => {
-        if (recognitionRef.current) {
+        if (recognitionRef.current && recognitionRef.current.readyState === 1) { // 1 = listening
             recognitionRef.current.stop();
         }
     }
@@ -91,7 +91,7 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
       </CardHeader>
       <CardContent className="flex flex-col flex-1">
         <div className="flex items-center gap-4 mb-4">
-          <Button type="button" onClick={handleToggleRecording} size="lg">
+          <Button type="button" onClick={handleToggleRecording} size="lg" variant={isRecording ? 'destructive' : 'default'}>
             {isRecording ? <Square className="mr-2" /> : <Mic className="mr-2" />}
             {isRecording ? 'Stop Recording' : 'Start Recording'}
           </Button>
@@ -113,7 +113,7 @@ export default function AudioInput({ value, onChange }: AudioInputProps) {
             id="audioTranscription"
             name="audioTranscription"
             placeholder="Your transcribed audio will appear here..."
-            className="flex-1 min-h-[250px] lg:min-h-[350px]"
+            className="flex-1 min-h-[250px] lg:min-h-full"
             value={value}
             onChange={(e) => onChange(e.target.value)}
           />

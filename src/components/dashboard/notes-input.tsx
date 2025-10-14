@@ -9,15 +9,15 @@ interface NotesInputProps {
 
 export default function NotesInput({ value, onChange }: NotesInputProps) {
   return (
-    <Card className="h-full">
+    <Card className="h-full flex flex-col">
       <CardHeader>
         <CardTitle>Your Notes</CardTitle>
         <CardDescription>
           Add your own thoughts, questions, and key points here.
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <div className="grid w-full gap-1.5">
+      <CardContent className="flex-1">
+        <div className="grid w-full gap-1.5 h-full">
           <Label htmlFor="userNotes" className="sr-only">
             User Notes
           </Label>
@@ -25,7 +25,7 @@ export default function NotesInput({ value, onChange }: NotesInputProps) {
             id="userNotes"
             name="userNotes"
             placeholder="Start typing your notes..."
-            className="min-h-[300px] flex-1 lg:min-h-[400px]"
+            className="min-h-[300px] flex-1 lg:min-h-full"
             value={value}
             onChange={(e) => onChange(e.target.value)}
           />

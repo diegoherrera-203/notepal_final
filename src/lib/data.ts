@@ -10,7 +10,7 @@ export type Note = {
 export type Class = {
   id: string;
   name: string;
-  icon: any; // In a real app, this would be more specific
+  icon: string;
   notes: Note[];
 };
 

@@ -22,18 +22,18 @@ export default function InputPanel({
   onUserNotesChange,
 }: InputPanelProps) {
   return (
-    <Tabs defaultValue="notes" className="flex flex-col">
+    <Tabs defaultValue="notes" className="flex flex-col h-full">
       <TabsList className="mb-4 self-start">
         <TabsTrigger value="notes">
-          <Pencil className="mr-2" />
+          <Pencil className="mr-2 h-4 w-4" />
           Notes
         </TabsTrigger>
         <TabsTrigger value="pdf">
-          <FileText className="mr-2" />
+          <FileText className="mr-2 h-4 w-4" />
           PDF
         </TabsTrigger>
         <TabsTrigger value="audio">
-          <Mic className="mr-2" />
+          <Mic className="mr-2 h-4 w-4" />
           Audio
         </TabsTrigger>
       </TabsList>
