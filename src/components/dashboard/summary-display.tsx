@@ -35,27 +35,34 @@ export default function SummaryDisplay({ summary, isLoading }: SummaryDisplayPro
       .replace(/^## (.*$)/gim, '<h2>$1</h2>')
       .replace(/^# (.*$)/gim, '<h1>$1</h1>')
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em>$1</em>');
+      .replace(/\*(.*?)\*/g, '<em>$1</em>')
+      .replace(/\n/g, '<br />'); // Convert newlines to <br> for paragraphs
 
-    // Handle lists and paragraphs
-    const blocks = html.split('\n\n');
+    // Handle lists - this is a simplified version
+    const listRegex = /<br \/>- (.*?)(?=<br \/>- |$)/gs;
+    html = html.replace(listRegex, '<ul><li>$1</li></ul>')
+      .replace(/<\/ul><br \/><ul>/g, ''); // Merge adjacent lists
+
+    // Refine list items
+    html = html.replace(/<li>(.*?)(<br \/>- (.*?))+/g, (match, firstItem, ...rest) => {
+        const items = match.split(/<br \/>- /).map(item => `<li>${item.replace('<li>','')}</li>`);
+        return items.join('');
+    });
+    
+    // Process paragraphs for non-list and non-header content
+    const blocks = html.split(/(<h1>.*?<\/h1>|<h2>.*?<\/h2>|<h3>.*?<\/h3>|<ul>.*?<\/ul>)/)
+      .filter(block => block.trim() !== '');
+
     const processedBlocks = blocks.map(block => {
-      const lines = block.split('\n');
-      const isList = lines.every(line => line.trim().startsWith('- ') || line.trim().startsWith('* '));
-
-      if (isList) {
-        const listItems = lines.map(line => `<li>${line.trim().substring(2)}</li>`).join('');
-        return `<ul>${listItems}</ul>`;
-      }
-      
-      // Wrap non-tagged blocks in paragraphs
-      if (!block.trim().startsWith('<h')) {
-        return `<p>${block}</p>`;
-      }
-      return block;
+        if (block.startsWith('<h') || block.startsWith('<ul')) {
+            return block;
+        }
+        // Wrap remaining text in paragraphs, removing extra breaks
+        return `<p>${block.replace(/(<br \/>)+/g, '<br />').replace(/^<br \/>|<br \/>$/g, '')}</p>`;
     });
 
     html = processedBlocks.join('');
+
 
     return { __html: html };
   };
