@@ -3,8 +3,8 @@
     {
       "id": "empty-state-1",
       "description": "Abstract image for empty state",
-      "imageUrl": "https://picsum.photos/seed/notepal1/800/600",
-      "imageHint": "abstract study"
+      "imageUrl": "https://picsum.photos/seed/notepal-lecture/800/600",
+      "imageHint": "lecture hall"
     }
   ]
 }
